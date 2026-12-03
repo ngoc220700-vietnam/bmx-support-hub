@@ -1,0 +1,317 @@
+// IndexedDB Persistence Layer cho bMX Clinical & Field Support Hub
+// Lưu trữ cục bộ toàn bộ dữ liệu + file PDF dung lượng lớn + chỉ mục tìm kiếm từng trang
+
+import { SEED_TROUBLESHOOTING } from '../data/seed-troubleshooting.js';
+import { BTA3D_ERROR_CODES } from '../data/bta3d-error-codes.js';
+import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
+import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
+import { OFFICIAL_BREAKPOINTS, OFFICIAL_INTRINSIC_RULES } from '../data/official-clsi-eucast.js';
+import { SEED_SERVICE_LOGS } from '../data/seed-logs.js';
+import { BUNDLED_SAFETY_NOTICES } from '../data/seed-fsca.js';
+import { BUNDLED_LIBRARY_MANUALS } from '../data/library-manifest.js';
+
+const DB_NAME = 'bmx_support_hub_db';
+const DB_VERSION = 3;
+
+export const STORES = {
+  TROUBLESHOOTING: 'troubleshooting',
+  SAFETY_NOTICES: 'safety_notices',
+  MANUALS: 'manuals',
+  PDF_BLOBS: 'pdf_blobs',
+  PDF_PAGES: 'pdf_pages',
+  TRANSLATIONS: 'translations',
+  SERVICE_LOGS: 'service_logs',
+  BREAKPOINTS: 'breakpoints',
+  INTRINSIC_RULES: 'intrinsic_rules',
+  SETTINGS: 'settings',
+  CHAT_HISTORY: 'chat_history'
+};
+
+let dbPromise = null;
+
+export function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORES.TROUBLESHOOTING)) {
+        const s = db.createObjectStore(STORES.TROUBLESHOOTING, { keyPath: 'id' });
+        s.createIndex('productId', 'productId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.SAFETY_NOTICES)) {
+        const s = db.createObjectStore(STORES.SAFETY_NOTICES, { keyPath: 'id' });
+        s.createIndex('productId', 'productId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.MANUALS)) {
+        const s = db.createObjectStore(STORES.MANUALS, { keyPath: 'id' });
+        s.createIndex('productId', 'productId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.PDF_BLOBS)) {
+        db.createObjectStore(STORES.PDF_BLOBS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORES.PDF_PAGES)) {
+        const s = db.createObjectStore(STORES.PDF_PAGES, { keyPath: 'id' });
+        s.createIndex('manualId', 'manualId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.TRANSLATIONS)) {
+        const s = db.createObjectStore(STORES.TRANSLATIONS, { keyPath: 'id' });
+        s.createIndex('manualId', 'manualId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.SERVICE_LOGS)) {
+        const s = db.createObjectStore(STORES.SERVICE_LOGS, { keyPath: 'id' });
+        s.createIndex('productId', 'productId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.BREAKPOINTS)) {
+        const s = db.createObjectStore(STORES.BREAKPOINTS, { keyPath: 'id' });
+        s.createIndex('standard', 'standard', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.INTRINSIC_RULES)) {
+        db.createObjectStore(STORES.INTRINSIC_RULES, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORES.SETTINGS)) {
+        db.createObjectStore(STORES.SETTINGS, { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains(STORES.CHAT_HISTORY)) {
+        db.createObjectStore(STORES.CHAT_HISTORY, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function runTx(storeName, mode, operation) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, mode);
+    const store = tx.objectStore(storeName);
+    const req = operation(store, tx);
+    if (req && typeof req.onsuccess !== 'undefined') {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } else {
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    }
+  });
+}
+
+export async function getAll(storeName) {
+  return runTx(storeName, 'readonly', (store) => store.getAll());
+}
+
+export async function getById(storeName, id) {
+  return runTx(storeName, 'readonly', (store) => store.get(id));
+}
+
+export async function putItem(storeName, item) {
+  return runTx(storeName, 'readwrite', (store) => store.put(item));
+}
+
+export async function putMany(storeName, items) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    for (const item of items) {
+      store.put(item);
+    }
+    tx.oncomplete = () => resolve(items.length);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function deleteItem(storeName, id) {
+  return runTx(storeName, 'readwrite', (store) => store.delete(id));
+}
+
+export async function clearStore(storeName) {
+  return runTx(storeName, 'readwrite', (store) => store.clear());
+}
+
+export async function deletePdfPagesByManual(manualId) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.PDF_PAGES, 'readwrite');
+    const idx = tx.objectStore(STORES.PDF_PAGES).index('manualId');
+    const req = idx.openCursor(IDBKeyRange.only(manualId));
+    req.onsuccess = (e) => {
+      const cursor = e.target.result;
+      if (cursor) {
+        cursor.delete();
+        cursor.continue();
+      }
+    };
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function getPdfPagesByManual(manualId) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.PDF_PAGES, 'readonly');
+    const idx = tx.objectStore(STORES.PDF_PAGES).index('manualId');
+    const req = idx.getAll(IDBKeyRange.only(manualId));
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getSetting(key, fallback = null) {
+  const rec = await getById(STORES.SETTINGS, key);
+  return rec ? rec.value : fallback;
+}
+
+export async function setSetting(key, value) {
+  return putItem(STORES.SETTINGS, { key, value });
+}
+
+export async function wipeAllUserData(preserveSettings = true) {
+  await openDB();
+  const storesToClear = [
+    STORES.TROUBLESHOOTING,
+    STORES.SAFETY_NOTICES,
+    STORES.MANUALS,
+    STORES.PDF_BLOBS,
+    STORES.PDF_PAGES,
+    STORES.TRANSLATIONS,
+    STORES.SERVICE_LOGS,
+    STORES.BREAKPOINTS,
+    STORES.INTRINSIC_RULES,
+    STORES.CHAT_HISTORY
+  ];
+  for (const s of storesToClear) {
+    await clearStore(s);
+  }
+  if (!preserveSettings) {
+    await clearStore(STORES.SETTINGS);
+  }
+}
+
+export async function loadSampleClsiEucastData() {
+  await putMany(STORES.BREAKPOINTS, OFFICIAL_BREAKPOINTS);
+  await putMany(STORES.INTRINSIC_RULES, OFFICIAL_INTRINSIC_RULES);
+}
+
+export async function loadBundledBmxLibrary() {
+  await putMany(STORES.MANUALS, BUNDLED_LIBRARY_MANUALS);
+  await putMany(STORES.SAFETY_NOTICES, BUNDLED_SAFETY_NOTICES);
+  return {
+    manuals: BUNDLED_LIBRARY_MANUALS.length,
+    safetyNotices: BUNDLED_SAFETY_NOTICES.length
+  };
+}
+
+export async function initializeDatabase() {
+  await openDB();
+  // 1. Nạp bộ thư viện PDF đã lọc từ Desktop\BMX + 7 tài liệu EUCAST chính thống mới nhất
+  const syncedBmx = await getSetting('bmx_library_import_v2', false);
+  if (!syncedBmx) {
+    await wipeAllUserData(true);
+    await loadBundledBmxLibrary();
+    await setSetting('clean_reset_v1', true);
+    await setSetting('bmx_library_import_v2', true);
+  }
+  // 2. Nạp bộ bảng Breakpoint & Intrinsic Resistance chính thống (CLSI M100 Ed36 2026 + EUCAST v16.1 2026) & cập nhật danh sách PDF EUCAST mới
+  const syncedClsi = await getSetting('official_clsi_eucast_2026_v1', false);
+  if (!syncedClsi) {
+    await putMany(STORES.MANUALS, BUNDLED_LIBRARY_MANUALS);
+    await clearStore(STORES.BREAKPOINTS);
+    await clearStore(STORES.INTRINSIC_RULES);
+    await putMany(STORES.BREAKPOINTS, OFFICIAL_BREAKPOINTS);
+    await putMany(STORES.INTRINSIC_RULES, OFFICIAL_INTRINSIC_RULES);
+    await setSetting('official_clsi_eucast_2026_v1', true);
+  }
+  // 3. Nạp bộ 66 mã lỗi chính thức BACT/ALERT 3D (Instrument Faults 1-820 & Operator Errors 901-967)
+  const syncedBtaCodes = await getSetting('bta3d_error_codes_v1', false);
+  if (!syncedBtaCodes) {
+    await putMany(STORES.TROUBLESHOOTING, BTA3D_ERROR_CODES);
+    await setSetting('bta3d_error_codes_v1', true);
+  }
+  // 4. Nạp bộ mã lỗi chính thức VITEK 2 Compact (Table 21: Detail Codes 2-276 + Interventions từ UM 040436-04 2025-08)
+  const syncedV2Codes = await getSetting('vitek2_error_codes_v1', false);
+  if (!syncedV2Codes) {
+    await putMany(STORES.TROUBLESHOOTING, VITEK2_ERROR_CODES);
+    await setSetting('vitek2_error_codes_v1', true);
+  }
+  // 5. Nạp bộ 101 mã lỗi & cảnh báo chính thức BACT/ALERT VIRTUO (Rel 3.1: Tables 19, 20, 21 từ UM 050574-02)
+  const syncedVirtuoCodes = await getSetting('virtuo_error_codes_v1', false);
+  if (!syncedVirtuoCodes) {
+    await putMany(STORES.TROUBLESHOOTING, VIRTUO_ERROR_CODES);
+    await setSetting('virtuo_error_codes_v1', true);
+  }
+  // 6. Nạp bổ sung CSN 2026-1213-0 (VITEK Oxacillin & Cefoxitin Screen ISO Evaluation) + bản PDF đính kèm
+  const syncedCsn1213 = await getSetting('csn_2026_1213_v1', false);
+  if (!syncedCsn1213) {
+    const newNotice = BUNDLED_SAFETY_NOTICES.find((n) => n.id === 'sn-csn-2026-1213');
+    const newManual = BUNDLED_LIBRARY_MANUALS.find((m) => m.id === 'lib-csn-2026-1213');
+    if (newNotice) await putItem(STORES.SAFETY_NOTICES, newNotice);
+    if (newManual) await putItem(STORES.MANUALS, newManual);
+    await setSetting('csn_2026_1213_v1', true);
+  }
+}
+
+export async function exportAllDataJSON() {
+  const [troubleshooting, safetyNotices, manuals, serviceLogs, breakpoints, intrinsicRules, settings] = await Promise.all([
+    getAll(STORES.TROUBLESHOOTING),
+    getAll(STORES.SAFETY_NOTICES),
+    getAll(STORES.MANUALS),
+    getAll(STORES.SERVICE_LOGS),
+    getAll(STORES.BREAKPOINTS),
+    getAll(STORES.INTRINSIC_RULES),
+    getAll(STORES.SETTINGS)
+  ]);
+
+  // Không xuất API Key bí mật ra file chia sẻ mặc định, nhưng giữ các cấu hình khác
+  const safeSettings = settings.filter((s) => s.key !== 'ai_config');
+
+  return {
+    app: 'bMX Clinical & Field Support Hub',
+    schemaVersion: 2,
+    exportedAt: new Date().toISOString(),
+    note: 'File sao lưu dữ liệu văn bản & chỉ mục (không bao gồm nhị phân PDF lớn). Hãy đồng bộ Cloud Supabase để lưu trữ file PDF trực tuyến.',
+    data: {
+      troubleshooting,
+      safetyNotices,
+      manuals,
+      serviceLogs,
+      breakpoints,
+      intrinsicRules,
+      settings: safeSettings
+    }
+  };
+}
+
+export async function importAllDataJSON(payload) {
+  if (!payload || !payload.data) {
+    throw new Error('Định dạng file sao lưu JSON không hợp lệ.');
+  }
+  const d = payload.data;
+  if (Array.isArray(d.troubleshooting)) await putMany(STORES.TROUBLESHOOTING, d.troubleshooting);
+  if (Array.isArray(d.safetyNotices)) await putMany(STORES.SAFETY_NOTICES, d.safetyNotices);
+  if (Array.isArray(d.serviceLogs)) await putMany(STORES.SERVICE_LOGS, d.serviceLogs);
+  if (Array.isArray(d.breakpoints)) await putMany(STORES.BREAKPOINTS, d.breakpoints);
+  if (Array.isArray(d.intrinsicRules)) await putMany(STORES.INTRINSIC_RULES, d.intrinsicRules);
+  return {
+    troubleshooting: d.troubleshooting?.length || 0,
+    safetyNotices: d.safetyNotices?.length || 0,
+    serviceLogs: d.serviceLogs?.length || 0,
+    breakpoints: d.breakpoints?.length || 0,
+    intrinsicRules: d.intrinsicRules?.length || 0
+  };
+}
+
+export async function getStorageEstimate() {
+  if (navigator.storage && navigator.storage.estimate) {
+    const est = await navigator.storage.estimate();
+    return { usage: est.usage || 0, quota: est.quota || 0 };
+  }
+  return { usage: 0, quota: 0 };
+}
+
+export function generateId(prefix = 'id') {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
