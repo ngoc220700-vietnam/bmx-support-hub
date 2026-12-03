@@ -3,7 +3,7 @@
 // - Mã nguồn (HTML/JS/CSS/JSON): Network-First -> luôn lấy bản cập nhật mới nhất ngay khi mở web có mạng, mất mạng dùng cache!
 // - Thư viện nặng & tài liệu PDF: Cache-First -> tải siêu nhanh sau lần mở đầu tiên!
 
-const CACHE_NAME = 'bmx-support-hub-v13';
+const CACHE_NAME = 'bmx-support-hub-v14';
 const APP_SHELL = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const APP_SHELL = [
   './js/data/bta3d-error-codes.js',
   './js/data/vitek2-error-codes.js',
   './js/data/virtuo-error-codes.js',
+  './js/data/filmarray-error-codes.js',
   './js/data/seed-troubleshooting.js',
   './js/data/seed-fsca.js',
   './js/data/seed-clsi-eucast.js',

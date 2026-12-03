@@ -92,6 +92,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Lỗi Thiết bị & Phần cứng (Code 2 – 276)'
         : activeProduct === 'virtuo'
         ? 'Lỗi Thiết bị & Robot'
+        : activeProduct === 'filmarray'
+        ? 'Chẩn đoán (1012–7003) & Phần cứng Module'
         : 'Lỗi Thiết bị & Phần cứng';
     const grpLabelOp =
       activeProduct === 'bactalert3d'
@@ -100,10 +102,14 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Lỗi Thẻ, Cassette & Can thiệp (Card / Intervention)'
         : activeProduct === 'virtuo'
         ? 'Lỗi Chai & Nạp/Xuất'
+        : activeProduct === 'filmarray'
+        ? 'Túi hóa chất, Chứng nội & Khử nhiễm'
         : 'Lỗi Vận hành / Thẻ / Can thiệp';
     const grpLabelSw =
       activeProduct === 'virtuo'
         ? 'Phần mềm & Kết nối LIS/MYLA/MAESTRIA'
+        : activeProduct === 'filmarray'
+        ? 'Phần mềm, Lưu trữ, Máy in & Mạng'
         : 'Lỗi Phần mềm & Kết nối';
 
     container.innerHTML = `
@@ -406,13 +412,19 @@ function renderCaseDetail(item, manuals) {
     item.errorGroup === 'instrument'
       ? item.productId === 'virtuo'
         ? '<span class="badge badge-neutral">Lỗi Thiết bị &amp; Robot (Table 20)</span>'
+        : item.productId === 'filmarray'
+        ? '<span class="badge badge-neutral">Chẩn đoán &amp; Phần cứng Module</span>'
         : '<span class="badge badge-neutral">Lỗi Thiết bị (Instrument Fault)</span>'
       : item.errorGroup === 'operator'
       ? item.productId === 'virtuo'
         ? '<span class="badge badge-neutral">Lỗi Chai &amp; Nạp/Xuất (Table 19)</span>'
+        : item.productId === 'filmarray'
+        ? '<span class="badge badge-neutral">Túi hóa chất / Chứng nội / Khử nhiễm</span>'
         : '<span class="badge badge-neutral">Lỗi Vận hành (Operator Error)</span>'
       : item.errorGroup === 'software'
-      ? '<span class="badge badge-neutral">Phần mềm &amp; Kết nối (Table 21)</span>'
+      ? item.productId === 'filmarray'
+        ? '<span class="badge badge-neutral">Phần mềm / Máy in / Mạng</span>'
+        : '<span class="badge badge-neutral">Phần mềm &amp; Kết nối (Table 21)</span>'
       : '';
 
   const linkedManual = item.manualId ? manuals.find((m) => m.id === item.manualId) : null;
@@ -424,6 +436,7 @@ function renderCaseDetail(item, manuals) {
   const virBci = item.productId === 'virtuo' && item.errorGroup === 'software' ? manuals.find((m) => m.id === 'lib-vir-sm-bci') : null;
   const virCsnDup = item.productId === 'virtuo' && ['12', '19', '78', '99'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vir-csn-dup') : null;
   const virCsnTs = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-csn-tsform') : null;
+  const faEn = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
 
   return `
     <article class="card ts-detail-card">
@@ -540,6 +553,11 @@ function renderCaseDetail(item, manuals) {
           ${virCsnTs ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${virCsnTs.id}" data-page="1">
               ${icon('fileText', 14)} Mở CSN Troubleshooting Forms
+            </button>
+          ` : ''}
+          ${faEn ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faEn.id}" data-page="${item.enManualPage || 73}">
+              ${icon('fileText', 14)} Mở FilmArray Torch Manual EN (Trang ${item.enManualPage || 73})
             </button>
           ` : ''}
         </div>

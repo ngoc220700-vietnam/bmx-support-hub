@@ -5,6 +5,7 @@ import { SEED_TROUBLESHOOTING } from '../data/seed-troubleshooting.js';
 import { BTA3D_ERROR_CODES } from '../data/bta3d-error-codes.js';
 import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
 import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
+import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
 import { OFFICIAL_BREAKPOINTS, OFFICIAL_INTRINSIC_RULES } from '../data/official-clsi-eucast.js';
 import { SEED_SERVICE_LOGS } from '../data/seed-logs.js';
 import { BUNDLED_SAFETY_NOTICES } from '../data/seed-fsca.js';
@@ -251,6 +252,12 @@ export async function initializeDatabase() {
     if (newNotice) await putItem(STORES.SAFETY_NOTICES, newNotice);
     if (newManual) await putItem(STORES.MANUALS, newManual);
     await setSetting('csn_2026_1213_v1', true);
+  }
+  // 7. Nạp bộ 46 mã lỗi & quy trình xử lý chính thức BIOFIRE FilmArray Torch (1012-7003, Hardware/LED, Pouch/Controls, Software/Network)
+  const syncedFilmArrayCodes = await getSetting('filmarray_error_codes_v1', false);
+  if (!syncedFilmArrayCodes) {
+    await putMany(STORES.TROUBLESHOOTING, FILMARRAY_ERROR_CODES);
+    await setSetting('filmarray_error_codes_v1', true);
   }
 }
 
