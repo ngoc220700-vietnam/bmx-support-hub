@@ -7,6 +7,7 @@ import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
 import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
 import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
 import { VIDAS_KUBE_ERROR_CODES } from '../data/vidas-kube-error-codes.js';
+import { VITEKMS_ERROR_CODES } from '../data/vitekms-error-codes.js';
 import { OFFICIAL_BREAKPOINTS, OFFICIAL_INTRINSIC_RULES } from '../data/official-clsi-eucast.js';
 import { SEED_SERVICE_LOGS } from '../data/seed-logs.js';
 import { BUNDLED_SAFETY_NOTICES } from '../data/seed-fsca.js';
@@ -272,6 +273,14 @@ export async function initializeDatabase() {
   if (!syncedVidasKubeCodes) {
     await putMany(STORES.TROUBLESHOOTING, VIDAS_KUBE_ERROR_CODES);
     await setSetting('vidas_kube_error_codes_v1', true);
+  }
+  // 10. Nạp bộ 12 tài liệu chính hãng VITEK MS (6 Manual + 6 IFU Hóa chất) & 64 mã lỗi Troubleshooting VITEK MS V3.3
+  const syncedVitekMs = await getSetting('vitekms_manuals_and_codes_v1', false);
+  if (!syncedVitekMs) {
+    const vmsManuals = BUNDLED_LIBRARY_MANUALS.filter((m) => String(m.id).startsWith('lib-vms-'));
+    if (vmsManuals.length > 0) await putMany(STORES.MANUALS, vmsManuals);
+    await putMany(STORES.TROUBLESHOOTING, VITEKMS_ERROR_CODES);
+    await setSetting('vitekms_manuals_and_codes_v1', true);
   }
 }
 

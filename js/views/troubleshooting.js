@@ -101,6 +101,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Chẩn đoán (1012–7003) & Phần cứng Module'
         : activeProduct === 'vidas'
         ? 'Phần cứng, NSH & Phân khoang (C001–C050)'
+        : activeProduct === 'vitekms'
+        ? 'Chân không, Laser, HV & Phần cứng'
         : 'Lỗi Thiết bị & Phần cứng';
     const grpLabelOp =
       activeProduct === 'bactalert3d'
@@ -113,6 +115,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Túi hóa chất, Chứng nội & Khử nhiễm'
         : activeProduct === 'vidas'
         ? 'Hút mẫu, Hiệu chuẩn & QC (C009–C201)'
+        : activeProduct === 'vitekms'
+        ? 'Phổ khối, Hiệu chuẩn & Định danh'
         : 'Lỗi Vận hành / Thẻ / Can thiệp';
     const grpLabelSw =
       activeProduct === 'virtuo'
@@ -121,6 +125,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Phần mềm, Lưu trữ, Máy in & Mạng'
         : activeProduct === 'vidas'
         ? 'Phần mềm, LIS/BCI & Gateway (C104–C304)'
+        : activeProduct === 'vitekms'
+        ? 'Supervision (AS001–AS304) & Phần mềm'
         : 'Lỗi Phần mềm & Kết nối';
 
     container.innerHTML = `
@@ -460,6 +466,8 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">Chẩn đoán &amp; Phần cứng Module</span>'
         : item.productId === 'vidas'
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần cứng / NSH / Phân khoang</span>'
+        : item.productId === 'vitekms'
+        ? '<span class="badge badge-neutral">VITEK® MS Chân không / Laser / HV / Phần cứng</span>'
         : '<span class="badge badge-neutral">Lỗi Thiết bị (Instrument Fault)</span>'
       : item.errorGroup === 'operator'
       ? item.productId === 'virtuo'
@@ -468,12 +476,16 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">Túi hóa chất / Chứng nội / Khử nhiễm</span>'
         : item.productId === 'vidas'
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Hút mẫu / Hiệu chuẩn / QC</span>'
+        : item.productId === 'vitekms'
+        ? '<span class="badge badge-neutral">VITEK® MS Phổ khối / Hiệu chuẩn / Định danh</span>'
         : '<span class="badge badge-neutral">Lỗi Vận hành (Operator Error)</span>'
       : item.errorGroup === 'software'
       ? item.productId === 'filmarray'
         ? '<span class="badge badge-neutral">Phần mềm / Máy in / Mạng</span>'
         : item.productId === 'vidas'
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần mềm / LIS / Gateway</span>'
+        : item.productId === 'vitekms'
+        ? '<span class="badge badge-neutral">VITEK® MS Supervision / Phần mềm / LIS</span>'
         : '<span class="badge badge-neutral">Phần mềm &amp; Kết nối (Table 21)</span>'
       : '';
 
@@ -493,6 +505,13 @@ function renderCaseDetail(item, manuals) {
   const vkOptic = item.productId === 'vidas' && ['C008', 'C012', 'C100'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-optic-clean') : null;
   const vkLis = item.productId === 'vidas' && ['C302', 'C303', 'C304'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-lis') : null;
   const vkPm = item.productId === 'vidas' && ['C050', 'MAINT-SEAL'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-pm') : null;
+  const vmsSm = item.productId === 'vitekms' && item.manualId !== 'lib-vms-sm-33' ? manuals.find((m) => m.id === 'lib-vms-sm-33') : null;
+  const vmsKb = item.productId === 'vitekms' && ['ID-NOID-BACT', 'ID-NOID-EXT', 'ID-UNCLAIMED'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vms-kb-33') : null;
+  const vmsPm = item.productId === 'vitekms' && ['PM-DUE', 'FT-LOW', 'HV-BURNT'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vms-pm') : null;
+  const vmsIfuChca = item.productId === 'vitekms' && ['CAL-BAD', 'CTRL-NEGID', 'SPEC-NOISY', 'SPEC-BAD'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vms-ifu-chca') : null;
+  const vmsIfuFa = item.productId === 'vitekms' && ['ID-NOID-BACT', 'SPEC-FEW'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vms-ifu-fa') : null;
+  const vmsIfuMyco = item.productId === 'vitekms' && item.code === 'ID-NOID-EXT' ? manuals.find((m) => m.id === 'lib-vms-ifu-myco') : null;
+  const vmsIfuMould = item.productId === 'vitekms' && item.code === 'ID-NOID-EXT' ? manuals.find((m) => m.id === 'lib-vms-ifu-mould') : null;
 
   return `
     <article class="card ts-detail-card">
@@ -644,6 +663,41 @@ function renderCaseDetail(item, manuals) {
           ${vkPm ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkPm.id}" data-page="1">
               ${icon('wrench', 14)} Mở PM Procedure (062663-08)
+            </button>
+          ` : ''}
+          ${vmsSm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsSm.id}" data-page="${item.smPage || 204}">
+              ${icon('wrench', 14)} Mở VITEK MS V3.3 Service Manual (Trang ${item.smPage || 204})
+            </button>
+          ` : ''}
+          ${vmsKb ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsKb.id}" data-page="1">
+              ${icon('book', 14)} Mở Knowledge Base V3.3
+            </button>
+          ` : ''}
+          ${vmsPm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsPm.id}" data-page="1">
+              ${icon('wrench', 14)} Mở PM Procedure (060554-03)
+            </button>
+          ` : ''}
+          ${vmsIfuChca ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsIfuChca.id}" data-page="1" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">
+              ${icon('microscope', 14)} Mở IFU CHCA (411071)
+            </button>
+          ` : ''}
+          ${vmsIfuFa ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsIfuFa.id}" data-page="1" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">
+              ${icon('microscope', 14)} Mở IFU Formic Acid (411072)
+            </button>
+          ` : ''}
+          ${vmsIfuMyco ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsIfuMyco.id}" data-page="1" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">
+              ${icon('microscope', 14)} Mở IFU Myco/Nocardia (415659)
+            </button>
+          ` : ''}
+          ${vmsIfuMould ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsIfuMould.id}" data-page="1" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">
+              ${icon('microscope', 14)} Mở IFU Mould Kit (415680)
             </button>
           ` : ''}
         </div>
