@@ -103,6 +103,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Phần cứng, NSH & Phân khoang (C001–C050)'
         : activeProduct === 'vitekms'
         ? 'Chân không, Laser, HV & Phần cứng'
+        : activeProduct === 'maestria'
+        ? 'Kết nối Thiết bị, LIS & Tháp đèn'
         : 'Lỗi Thiết bị & Phần cứng';
     const grpLabelOp =
       activeProduct === 'bactalert3d'
@@ -117,6 +119,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Hút mẫu, Hiệu chuẩn & QC (C009–C201)'
         : activeProduct === 'vitekms'
         ? 'Phổ khối, Hiệu chuẩn & Định danh'
+        : activeProduct === 'maestria'
+        ? 'Cấy máu, ID/AST, MDRO & CLARION'
         : 'Lỗi Vận hành / Thẻ / Can thiệp';
     const grpLabelSw =
       activeProduct === 'virtuo'
@@ -127,6 +131,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Phần mềm, LIS/BCI & Gateway (C104–C304)'
         : activeProduct === 'vitekms'
         ? 'Supervision (AS001–AS304) & Phần mềm'
+        : activeProduct === 'maestria'
+        ? 'Nâng cấp, ActiveMQ, Notification & Bảo mật'
         : 'Lỗi Phần mềm & Kết nối';
 
     container.innerHTML = `
@@ -468,6 +474,8 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần cứng / NSH / Phân khoang</span>'
         : item.productId === 'vitekms'
         ? '<span class="badge badge-neutral">VITEK® MS Chân không / Laser / HV / Phần cứng</span>'
+        : item.productId === 'maestria'
+        ? '<span class="badge badge-neutral">MAESTRIA™ Kết nối Thiết bị / LIS / BCI</span>'
         : '<span class="badge badge-neutral">Lỗi Thiết bị (Instrument Fault)</span>'
       : item.errorGroup === 'operator'
       ? item.productId === 'virtuo'
@@ -478,6 +486,8 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Hút mẫu / Hiệu chuẩn / QC</span>'
         : item.productId === 'vitekms'
         ? '<span class="badge badge-neutral">VITEK® MS Phổ khối / Hiệu chuẩn / Định danh</span>'
+        : item.productId === 'maestria'
+        ? '<span class="badge badge-neutral">MAESTRIA™ Cấy máu / ID-AST / MDRO / CLARION</span>'
         : '<span class="badge badge-neutral">Lỗi Vận hành (Operator Error)</span>'
       : item.errorGroup === 'software'
       ? item.productId === 'filmarray'
@@ -486,6 +496,8 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần mềm / LIS / Gateway</span>'
         : item.productId === 'vitekms'
         ? '<span class="badge badge-neutral">VITEK® MS Supervision / Phần mềm / LIS</span>'
+        : item.productId === 'maestria'
+        ? '<span class="badge badge-neutral">MAESTRIA™ Nâng cấp / ActiveMQ / Bảo mật</span>'
         : '<span class="badge badge-neutral">Phần mềm &amp; Kết nối (Table 21)</span>'
       : '';
 
@@ -512,6 +524,9 @@ function renderCaseDetail(item, manuals) {
   const vmsIfuFa = item.productId === 'vitekms' && ['ID-NOID-BACT', 'SPEC-FEW'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vms-ifu-fa') : null;
   const vmsIfuMyco = item.productId === 'vitekms' && item.code === 'ID-NOID-EXT' ? manuals.find((m) => m.id === 'lib-vms-ifu-myco') : null;
   const vmsIfuMould = item.productId === 'vitekms' && item.code === 'ID-NOID-EXT' ? manuals.find((m) => m.id === 'lib-vms-ifu-mould') : null;
+  const maeConn = item.productId === 'maestria' && item.manualId !== 'lib-mae-sm-conn' && item.connPage > 0 ? manuals.find((m) => m.id === 'lib-mae-sm-conn') : null;
+  const maeInst = item.productId === 'maestria' && item.manualId !== 'lib-mae-sm-inst' && item.instPage > 0 ? manuals.find((m) => m.id === 'lib-mae-sm-inst') : null;
+  const maeUm = item.productId === 'maestria' && item.manualId !== 'lib-mae-um' ? manuals.find((m) => m.id === 'lib-mae-um') : null;
 
   return `
     <article class="card ts-detail-card">
@@ -698,6 +713,21 @@ function renderCaseDetail(item, manuals) {
           ${vmsIfuMould ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vmsIfuMould.id}" data-page="1" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">
               ${icon('microscope', 14)} Mở IFU Mould Kit (415680)
+            </button>
+          ` : ''}
+          ${maeConn ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeConn.id}" data-page="${item.connPage}">
+              ${icon('wrench', 14)} Mở Connectivity 5.1.7 (Trang ${item.connPage})
+            </button>
+          ` : ''}
+          ${maeInst ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeInst.id}" data-page="${item.instPage}">
+              ${icon('settings', 14)} Mở Install &amp; Update 5.1.7 (Trang ${item.instPage})
+            </button>
+          ` : ''}
+          ${maeUm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeUm.id}" data-page="185">
+              ${icon('book', 14)} Mở MAESTRIA User Manual (Trang 185)
             </button>
           ` : ''}
         </div>

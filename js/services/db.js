@@ -8,6 +8,7 @@ import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
 import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
 import { VIDAS_KUBE_ERROR_CODES } from '../data/vidas-kube-error-codes.js';
 import { VITEKMS_ERROR_CODES } from '../data/vitekms-error-codes.js';
+import { MAESTRIA_ERROR_CODES } from '../data/maestria-error-codes.js';
 import { OFFICIAL_BREAKPOINTS, OFFICIAL_INTRINSIC_RULES } from '../data/official-clsi-eucast.js';
 import { SEED_SERVICE_LOGS } from '../data/seed-logs.js';
 import { BUNDLED_SAFETY_NOTICES } from '../data/seed-fsca.js';
@@ -281,6 +282,12 @@ export async function initializeDatabase() {
     if (vmsManuals.length > 0) await putMany(STORES.MANUALS, vmsManuals);
     await putMany(STORES.TROUBLESHOOTING, VITEKMS_ERROR_CODES);
     await setSetting('vitekms_manuals_and_codes_v1', true);
+  }
+  // 11. Nạp bộ 48 mã lỗi & quy trình xử lý chính thức MAESTRIA 5.1.7 (Supervision, Connectivity, LIS/BCI, ActiveMQ, Notification Center, CLARION, VILINK & 14 Known Issues)
+  const syncedMaestriaCodes = await getSetting('maestria_error_codes_v1', false);
+  if (!syncedMaestriaCodes) {
+    await putMany(STORES.TROUBLESHOOTING, MAESTRIA_ERROR_CODES);
+    await setSetting('maestria_error_codes_v1', true);
   }
 }
 
