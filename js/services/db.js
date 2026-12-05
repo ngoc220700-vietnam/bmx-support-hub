@@ -6,6 +6,7 @@ import { BTA3D_ERROR_CODES } from '../data/bta3d-error-codes.js';
 import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
 import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
 import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
+import { VIDAS_KUBE_ERROR_CODES } from '../data/vidas-kube-error-codes.js';
 import { OFFICIAL_BREAKPOINTS, OFFICIAL_INTRINSIC_RULES } from '../data/official-clsi-eucast.js';
 import { SEED_SERVICE_LOGS } from '../data/seed-logs.js';
 import { BUNDLED_SAFETY_NOTICES } from '../data/seed-fsca.js';
@@ -265,6 +266,12 @@ export async function initializeDatabase() {
     const vkManuals = BUNDLED_LIBRARY_MANUALS.filter((m) => String(m.id).startsWith('lib-vk-'));
     if (vkManuals.length > 0) await putMany(STORES.MANUALS, vkManuals);
     await setSetting('vidas_kube_manuals_v1', true);
+  }
+  // 9. Nạp bộ 56 mã lỗi & quy trình xử lý chính thức VIDAS KUBE (C001-C304, sub-codes 45-9996, UM Phụ lục B, Software SM Section 12)
+  const syncedVidasKubeCodes = await getSetting('vidas_kube_error_codes_v1', false);
+  if (!syncedVidasKubeCodes) {
+    await putMany(STORES.TROUBLESHOOTING, VIDAS_KUBE_ERROR_CODES);
+    await setSetting('vidas_kube_error_codes_v1', true);
   }
 }
 

@@ -99,6 +99,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Lỗi Thiết bị & Robot'
         : activeProduct === 'filmarray'
         ? 'Chẩn đoán (1012–7003) & Phần cứng Module'
+        : activeProduct === 'vidas'
+        ? 'Phần cứng, NSH & Phân khoang (C001–C050)'
         : 'Lỗi Thiết bị & Phần cứng';
     const grpLabelOp =
       activeProduct === 'bactalert3d'
@@ -109,12 +111,16 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Lỗi Chai & Nạp/Xuất'
         : activeProduct === 'filmarray'
         ? 'Túi hóa chất, Chứng nội & Khử nhiễm'
+        : activeProduct === 'vidas'
+        ? 'Hút mẫu, Hiệu chuẩn & QC (C009–C201)'
         : 'Lỗi Vận hành / Thẻ / Can thiệp';
     const grpLabelSw =
       activeProduct === 'virtuo'
         ? 'Phần mềm & Kết nối LIS/MYLA/MAESTRIA'
         : activeProduct === 'filmarray'
         ? 'Phần mềm, Lưu trữ, Máy in & Mạng'
+        : activeProduct === 'vidas'
+        ? 'Phần mềm, LIS/BCI & Gateway (C104–C304)'
         : 'Lỗi Phần mềm & Kết nối';
 
     container.innerHTML = `
@@ -452,16 +458,22 @@ function renderCaseDetail(item, manuals) {
         ? '<span class="badge badge-neutral">Lỗi Thiết bị &amp; Robot (Table 20)</span>'
         : item.productId === 'filmarray'
         ? '<span class="badge badge-neutral">Chẩn đoán &amp; Phần cứng Module</span>'
+        : item.productId === 'vidas'
+        ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần cứng / NSH / Phân khoang</span>'
         : '<span class="badge badge-neutral">Lỗi Thiết bị (Instrument Fault)</span>'
       : item.errorGroup === 'operator'
       ? item.productId === 'virtuo'
         ? '<span class="badge badge-neutral">Lỗi Chai &amp; Nạp/Xuất (Table 19)</span>'
         : item.productId === 'filmarray'
         ? '<span class="badge badge-neutral">Túi hóa chất / Chứng nội / Khử nhiễm</span>'
+        : item.productId === 'vidas'
+        ? '<span class="badge badge-neutral">VIDAS® KUBE™ Hút mẫu / Hiệu chuẩn / QC</span>'
         : '<span class="badge badge-neutral">Lỗi Vận hành (Operator Error)</span>'
       : item.errorGroup === 'software'
       ? item.productId === 'filmarray'
         ? '<span class="badge badge-neutral">Phần mềm / Máy in / Mạng</span>'
+        : item.productId === 'vidas'
+        ? '<span class="badge badge-neutral">VIDAS® KUBE™ Phần mềm / LIS / Gateway</span>'
         : '<span class="badge badge-neutral">Phần mềm &amp; Kết nối (Table 21)</span>'
       : '';
 
@@ -475,6 +487,12 @@ function renderCaseDetail(item, manuals) {
   const virCsnDup = item.productId === 'virtuo' && ['12', '19', '78', '99'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vir-csn-dup') : null;
   const virCsnTs = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-csn-tsform') : null;
   const faEn = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
+  const vkUmVi = item.productId === 'vidas' && item.manualId !== 'lib-vk-um-vi' ? manuals.find((m) => m.id === 'lib-vk-um-vi') : null;
+  const vkSmInst = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-inst' ? manuals.find((m) => m.id === 'lib-vk-sm-inst') : null;
+  const vkSmSw = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-sw' && (item.errorGroup === 'software' || ['C100', 'C101', 'C102', 'C105', 'C106', 'C107', 'C108', 'C109', 'C110', 'C111', 'C116', 'C200', 'C201'].includes(String(item.code))) ? manuals.find((m) => m.id === 'lib-vk-sm-sw') : null;
+  const vkOptic = item.productId === 'vidas' && ['C008', 'C012', 'C100'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-optic-clean') : null;
+  const vkLis = item.productId === 'vidas' && ['C302', 'C303', 'C304'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-lis') : null;
+  const vkPm = item.productId === 'vidas' && ['C050', 'MAINT-SEAL'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vk-pm') : null;
 
   return `
     <article class="card ts-detail-card">
@@ -596,6 +614,36 @@ function renderCaseDetail(item, manuals) {
           ${faEn ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faEn.id}" data-page="${item.enManualPage || 73}">
               ${icon('fileText', 14)} Mở FilmArray Torch Manual EN (Trang ${item.enManualPage || 73})
+            </button>
+          ` : ''}
+          ${vkUmVi ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkUmVi.id}" data-page="${item.umViPage || 135}">
+              ${icon('book', 14)} Mở VIDAS KUBE UM Tiếng Việt (Trang ${item.umViPage || 135})
+            </button>
+          ` : ''}
+          ${vkSmInst ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkSmInst.id}" data-page="${item.smInstPage || 268}">
+              ${icon('wrench', 14)} Mở Instrument Service Manual (Trang ${item.smInstPage || 268})
+            </button>
+          ` : ''}
+          ${vkSmSw ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkSmSw.id}" data-page="${item.smSwPage || 205}">
+              ${icon('settings', 14)} Mở Software Service Manual (Trang ${item.smSwPage || 205})
+            </button>
+          ` : ''}
+          ${vkOptic ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkOptic.id}" data-page="1">
+              ${icon('fileText', 14)} Mở VIDAS OPTIC CLEAN (424393)
+            </button>
+          ` : ''}
+          ${vkLis ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkLis.id}" data-page="1">
+              ${icon('fileText', 14)} Mở BCI LIS VIDAS KUBE (063182-06)
+            </button>
+          ` : ''}
+          ${vkPm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${vkPm.id}" data-page="1">
+              ${icon('wrench', 14)} Mở PM Procedure (062663-08)
             </button>
           ` : ''}
         </div>
