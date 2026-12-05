@@ -259,6 +259,13 @@ export async function initializeDatabase() {
     await putMany(STORES.TROUBLESHOOTING, FILMARRAY_ERROR_CODES);
     await setSetting('filmarray_error_codes_v1', true);
   }
+  // 8. Nạp bộ 7 tài liệu chính hãng VIDAS KUBE Clinical Use (UM VI/EN, Optic Clean, Instrument/Software SM, PM, BCI LIS)
+  const syncedVidasKubeDocs = await getSetting('vidas_kube_manuals_v1', false);
+  if (!syncedVidasKubeDocs) {
+    const vkManuals = BUNDLED_LIBRARY_MANUALS.filter((m) => String(m.id).startsWith('lib-vk-'));
+    if (vkManuals.length > 0) await putMany(STORES.MANUALS, vkManuals);
+    await setSetting('vidas_kube_manuals_v1', true);
+  }
 }
 
 export async function exportAllDataJSON() {
