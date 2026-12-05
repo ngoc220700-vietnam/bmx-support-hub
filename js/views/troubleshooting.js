@@ -85,6 +85,11 @@ export function renderTroubleshooting(container, app, options = {}) {
 
     const activeItem = filtered.find((x) => x.id === selectedId) || null;
     const selectedProd = activeProduct !== 'all' ? PRODUCT_MAP[activeProduct] : null;
+    const prodManuals = selectedProd
+      ? (app.state.manuals || []).filter(
+          (m) => m.productId === selectedProd.id || (Array.isArray(m.alsoForProducts) && m.alsoForProducts.includes(selectedProd.id))
+        )
+      : [];
     const grpLabelInst =
       activeProduct === 'bactalert3d'
         ? 'Lỗi Thiết bị & Trạng thái (1 – 820)'
@@ -173,10 +178,29 @@ export function renderTroubleshooting(container, app, options = {}) {
       </div>
 
       ${filtered.length === 0
-        ? `<div class="card empty-state">
-            ${icon('wrench', 34)}
-            <h3>Chưa có mã lỗi Troubleshooting nào trong mục này</h3>
-            <p>Thử đổi từ khóa tìm kiếm, chọn thiết bị <strong>BACT/ALERT 3D</strong> hoặc bấm "Thêm mã lỗi mới" để lưu hướng dẫn xử lý.</p>
+        ? `<div class="card empty-state" style="text-align:left; padding:22px;">
+            <div style="text-align:center; margin-bottom:${prodManuals.length ? '18px' : '0'};">
+              ${icon('wrench', 34)}
+              <h3>Chưa biên soạn bảng mã lỗi Troubleshooting cho ${selectedProd ? escapeHTML(selectedProd.name) : 'mục này'}</h3>
+              <p>${prodManuals.length
+                ? `Hệ thống đã có sẵn <strong>${prodManuals.length} tài liệu Manual / Service Manual PDF</strong> của <strong>${escapeHTML(selectedProd.shortName)}</strong> bên dưới — bạn có thể bấm mở đọc trực tiếp ngay hoặc chuyển sang mục <strong>Manual &amp; IFU</strong>.`
+                : 'Thử đổi từ khóa tìm kiếm, chọn thiết bị khác hoặc bấm "Thêm mã lỗi mới" để lưu hướng dẫn xử lý.'}</p>
+              ${prodManuals.length ? `<button class="btn btn-primary btn-sm" id="empty-open-all-manuals" style="margin-top:8px;">${icon('book', 14)} Mở Thư viện Manual &amp; IFU (${prodManuals.length} tài liệu)</button>` : ''}
+            </div>
+            ${prodManuals.length ? `
+              <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; border-top:1px solid var(--border-subtle); padding-top:16px;">
+                ${prodManuals.map((m) => `
+                  <button type="button" class="card card-interactive empty-manual-card" data-manual-id="${m.id}" style="padding:12px; text-align:left; display:flex; flex-direction:column; gap:5px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <span class="badge ${m.category === 'service_manual' ? 'badge-critical' : m.category === 'reagent_ifu' ? 'badge-warning' : 'badge-info'}">${escapeHTML(m.category === 'service_manual' ? 'Service Manual' : m.category === 'user_manual' ? 'User Manual' : m.category === 'reagent_ifu' ? 'IFU Hóa chất' : 'Quick Guide')}</span>
+                      <span class="mono" style="font-size:11px; color:var(--text-muted);">${escapeHTML(m.version || '')}</span>
+                    </div>
+                    <strong style="font-size:13px; line-height:1.35;">${escapeHTML(m.title)}</strong>
+                    <span style="font-size:11.5px; color:var(--text-secondary);">${escapeHTML(m.notes || '')}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>`
         : `<div class="ts-master-detail">
             <aside class="ts-code-list card" id="ts-code-list">
@@ -255,6 +279,20 @@ export function renderTroubleshooting(container, app, options = {}) {
         app.navigate('ai', { scope: selectedProd.id });
       });
     }
+
+    container.querySelector('#empty-open-all-manuals')?.addEventListener('click', () => {
+      if (!selectedProd) return;
+      app.filters.manualProductId = selectedProd.id;
+      app.filters.manualCategory = 'all';
+      app.navigate('manuals', { productId: selectedProd.id, category: 'all' });
+    });
+
+    container.querySelectorAll('.empty-manual-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const manual = app.state.manuals.find((m) => m.id === card.dataset.manualId);
+        if (manual) openPdfViewer(manual, 1);
+      });
+    });
 
     // Bind clicking any Error Code row -> immediately update Right Detail Panel without rebuilding list scroll!
     const detailPanel = container.querySelector('#ts-detail-panel');

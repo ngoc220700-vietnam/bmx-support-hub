@@ -3,7 +3,7 @@
 // - Mã nguồn (HTML/JS/CSS/JSON): Network-First -> luôn lấy bản cập nhật mới nhất ngay khi mở web có mạng, mất mạng dùng cache!
 // - Thư viện nặng & tài liệu PDF: Cache-First -> tải siêu nhanh sau lần mở đầu tiên!
 
-const CACHE_NAME = 'bmx-support-hub-v15';
+const CACHE_NAME = 'bmx-support-hub-v16';
 const APP_SHELL = [
   './',
   './index.html',
@@ -92,9 +92,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First cho HTML, JS, CSS -> luôn nhận bản cập nhật web ngay lập tức
+  // Network-First + no-cache cho HTML, JS, CSS -> vượt qua bộ đệm 10 phút của GitHub Pages để nhận bản cập nhật ngay lập tức
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
