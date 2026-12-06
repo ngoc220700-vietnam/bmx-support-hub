@@ -1,6 +1,14 @@
 // Thư viện User Manual & Service Manual PDF (Tải lên, Trích xuất chỉ mục từng trang, Tìm kiếm toàn văn & Đọc trực tiếp)
 
-import { PRODUCTS, PRODUCT_MAP, MANUAL_CATEGORIES } from '../data/products.js';
+import {
+  PRODUCTS,
+  PRODUCT_MAP,
+  MANUAL_CATEGORIES,
+  getProductModels,
+  getModelMeta,
+  inferItemModelIds,
+  itemMatchesModel
+} from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
 import { openPdfViewer } from '../components/pdf-viewer.js';
@@ -32,6 +40,7 @@ function manualMatchesProduct(m, productFilter) {
 
 export function renderManuals(container, app, options = {}) {
   let productFilter = options.productId || app.filters.manualProductId || 'all';
+  let modelFilter = options.modelId || app.filters.manualModelId || 'all';
   let categoryFilter = options.category || app.filters.manualCategory || 'all';
   let fullTextQuery = '';
 
@@ -40,9 +49,17 @@ export function renderManuals(container, app, options = {}) {
     const pdfPages = app.state.pdfPages || [];
     const normQ = normalizeText(fullTextQuery.trim());
 
-    const byProduct = manuals.filter((m) => manualMatchesProduct(m, productFilter));
+    const selectedProdObj = productFilter !== 'all' && productFilter !== 'clsi_eucast' ? PRODUCT_MAP[productFilter] : null;
+    const prodModels = selectedProdObj ? getProductModels(selectedProdObj.id) : [];
+    if (modelFilter !== 'all' && !prodModels.some((m) => m.id === modelFilter)) {
+      modelFilter = 'all';
+      app.filters.manualModelId = 'all';
+    }
 
-    const filteredManuals = byProduct
+    const byProduct = manuals.filter((m) => manualMatchesProduct(m, productFilter));
+    const byProductAndModel = byProduct.filter((m) => itemMatchesModel(m, modelFilter));
+
+    const filteredManuals = byProductAndModel
       .filter((m) => {
         if (categoryFilter === 'clsi_eucast_docs') {
           if (m.category !== 'clsi_doc' && m.category !== 'eucast_doc') return false;
@@ -62,13 +79,55 @@ export function renderManuals(container, app, options = {}) {
         })
       : [];
 
-    const selectedProdObj = productFilter !== 'all' && productFilter !== 'clsi_eucast' ? PRODUCT_MAP[productFilter] : null;
     const showReagentTab = !selectedProdObj || selectedProdObj.hasReagents !== false;
 
     const countCat = (catId) => {
-      if (catId === 'all') return byProduct.length;
-      if (catId === 'clsi_eucast_docs') return byProduct.filter((m) => m.category === 'clsi_doc' || m.category === 'eucast_doc').length;
-      return byProduct.filter((m) => m.category === catId).length;
+      if (catId === 'all') return byProductAndModel.length;
+      if (catId === 'clsi_eucast_docs') return byProductAndModel.filter((m) => m.category === 'clsi_doc' || m.category === 'eucast_doc').length;
+      return byProductAndModel.filter((m) => m.category === catId).length;
+    };
+
+    const renderManualListHTML = () => {
+      if (filteredManuals.length === 0) {
+        return `<div class="card empty-state">
+          ${icon('book', 38)}
+          <h3>Chưa có tài liệu PDF nào trong mục này</h3>
+          <p>Hãy tải lên <strong>User Manual</strong>, <strong>Service Manual</strong> hoặc tài liệu <strong>CLSI/EUCAST PDF</strong> của bạn.<br/>
+          File sẽ được lưu bảo mật trên trình duyệt (IndexedDB) và đồng bộ lên Cloud Supabase nếu bạn bật đồng bộ.</p>
+          <button class="btn btn-primary" id="btn-empty-upload" style="margin-top:10px;">${icon('upload', 16)} Thêm tài liệu PDF đầu tiên</button>
+        </div>`;
+      }
+      // Khi chọn một thiết bị có nhiều Model (VD: VITEK 2 Compact & VITEK COMPACT PRO) và đang xem "Tất cả", tự động chia tách rõ thành từng mục theo Model!
+      if (selectedProdObj && prodModels.length > 1 && modelFilter === 'all') {
+        const sections = prodModels
+          .map((mod) => ({
+            mod,
+            docs: filteredManuals.filter((doc) => itemMatchesModel(doc, mod.id))
+          }))
+          .filter((sec) => sec.docs.length > 0);
+        if (sections.length > 0) {
+          return sections
+            .map((sec) => `
+              <section class="model-section">
+                <div class="model-section-header" style="--model-accent:${sec.mod.accent || selectedProdObj.accent};">
+                  <div>
+                    <div class="model-section-title">
+                      <span>${escapeHTML(sec.mod.name)}</span>
+                      <span class="badge badge-neutral">${sec.docs.length} tài liệu</span>
+                    </div>
+                    ${sec.mod.desc ? `<div class="model-section-desc">${escapeHTML(sec.mod.desc)}</div>` : ''}
+                  </div>
+                  <button type="button" class="btn btn-sm btn-ghost btn-focus-model" data-mid="${sec.mod.id}">Chỉ xem mục này →</button>
+                </div>
+                <div class="grid-3">
+                  ${sec.docs.map((m) => renderManualCard(m)).join('')}
+                </div>
+              </section>
+            `)
+            .join('');
+        }
+      }
+      return `<div class="grid-3">${filteredManuals.map((m) => renderManualCard(m)).join('')}</div>`;
     };
 
     container.innerHTML = `
@@ -81,6 +140,17 @@ export function renderManuals(container, app, options = {}) {
           <button class="btn btn-primary" id="btn-upload-manual">${icon('upload', 16)} Tải lên tài liệu PDF</button>
         </div>
       </div>
+
+      ${selectedProdObj && prodModels.length > 1 ? `
+        <div class="model-filter-bar" id="manual-model-bar">
+          <span class="model-filter-label">Chọn Model (${escapeHTML(selectedProdObj.shortName)}):</span>
+          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Tất cả theo mục (${byProduct.length})</button>
+          ${prodModels.map((mod) => {
+            const cnt = byProduct.filter((doc) => itemMatchesModel(doc, mod.id)).length;
+            return `<button type="button" class="model-pill ${modelFilter === mod.id ? 'active' : ''}" data-mid="${mod.id}">${escapeHTML(mod.shortName)} (${cnt})</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
 
       <div class="tabs" id="manual-cat-tabs">
         <button class="tab-btn ${categoryFilter === 'all' ? 'active' : ''}" data-cat="all">Tất cả (${countCat('all')})</button>
@@ -146,18 +216,7 @@ export function renderManuals(container, app, options = {}) {
         </div>
       ` : ''}
 
-      ${filteredManuals.length === 0
-        ? `<div class="card empty-state">
-            ${icon('book', 38)}
-            <h3>Chưa có tài liệu PDF nào trong mục này</h3>
-            <p>Hãy tải lên <strong>User Manual</strong>, <strong>Service Manual</strong> hoặc tài liệu <strong>CLSI/EUCAST PDF</strong> của bạn.<br/>
-            File sẽ được lưu bảo mật trên trình duyệt (IndexedDB) và đồng bộ lên Cloud Supabase nếu bạn bật đồng bộ.</p>
-            <button class="btn btn-primary" id="btn-empty-upload" style="margin-top:10px;">${icon('upload', 16)} Thêm tài liệu PDF đầu tiên</button>
-          </div>`
-        : `<div class="grid-3">
-            ${filteredManuals.map((m) => renderManualCard(m)).join('')}
-          </div>`
-      }
+      ${renderManualListHTML()}
     `;
 
     // Events
@@ -170,6 +229,14 @@ export function renderManuals(container, app, options = {}) {
     if (uploadIfuBtn) uploadIfuBtn.addEventListener('click', () => openUpload('reagent_ifu'));
     const emptyBtn = container.querySelector('#btn-empty-upload');
     if (emptyBtn) emptyBtn.addEventListener('click', () => openUpload(categoryFilter === 'reagent_ifu' ? 'reagent_ifu' : 'service_manual'));
+
+    container.querySelectorAll('#manual-model-bar .model-pill, .btn-focus-model').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modelFilter = btn.dataset.mid;
+        app.filters.manualModelId = modelFilter;
+        draw();
+      });
+    });
 
     container.querySelectorAll('#manual-cat-tabs .tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -200,7 +267,9 @@ export function renderManuals(container, app, options = {}) {
 
     container.querySelector('#manual-prod-filter').addEventListener('change', (e) => {
       productFilter = e.target.value;
+      modelFilter = 'all';
       app.filters.manualProductId = productFilter;
+      app.filters.manualModelId = 'all';
       // Nếu chọn máy không dùng reagent (như MAESTRIA) mà đang ở tab reagent_ifu thì chuyển về all
       if (PRODUCT_MAP[productFilter]?.hasReagents === false && categoryFilter === 'reagent_ifu') {
         categoryFilter = 'all';
@@ -312,11 +381,17 @@ function renderManualCard(m) {
     ? { shortName: 'CLSI / EUCAST', accent: '#4F46E5', bgTint: 'rgba(79,70,229,0.12)' }
     : (PRODUCT_MAP[m.productId] || { shortName: m.productId, accent: '#0B3D91', bgTint: 'var(--brand-soft)' });
   const cat = MANUAL_CATEGORIES.find((c) => c.id === m.category) || { label: m.category, color: '#475569' };
+  const modelBadges = inferItemModelIds(m)
+    .map((mid) => getModelMeta(m.productId, mid))
+    .filter(Boolean);
 
   return `
     <div class="card" style="display:flex; flex-direction:column; gap:10px;">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
-        <span class="badge" style="background:${prod.bgTint}; color:${prod.accent};">${escapeHTML(prod.shortName)}</span>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
+          <span class="badge" style="background:${prod.bgTint}; color:${prod.accent};">${escapeHTML(prod.shortName)}</span>
+          ${modelBadges.map((mod) => `<span class="badge badge-neutral" style="font-size:10.5px; border-color:${mod.accent || 'var(--border-strong)'}40; color:${mod.accent || 'var(--text-secondary)'};">${escapeHTML(mod.shortName)}</span>`).join('')}
+        </div>
         <span class="badge" style="background:rgba(15,23,42,0.06); color:${cat.color};">${escapeHTML(cat.label)}</span>
       </div>
       <div style="flex:1;">
@@ -366,6 +441,10 @@ export function openManualUploadModal(app, defaultProduct = 'vitek2', onUploaded
           <option value="clsi_eucast" ${defaultProduct === 'clsi_eucast' ? 'selected' : ''}>CLSI / EUCAST (Tiêu chuẩn vi sinh)</option>
         </select>
       </div>
+      <div class="form-group" id="mu-model-wrap">
+        <label>Model thiết bị (nếu có)</label>
+        <select class="select" name="modelId" id="mu-model"></select>
+      </div>
       <div class="form-group">
         <label>Phân loại tài liệu *</label>
         <select class="select" name="category" id="mu-category">
@@ -409,6 +488,23 @@ export function openManualUploadModal(app, defaultProduct = 'vitek2', onUploaded
       const fileInput = root.querySelector('#pdf-file-input');
       const dzLabel = root.querySelector('#dz-label');
       const titleInput = root.querySelector('#mu-title');
+      const prodSel = root.querySelector('#mu-product');
+      const modelWrap = root.querySelector('#mu-model-wrap');
+      const modelSel = root.querySelector('#mu-model');
+
+      const syncModelOptions = () => {
+        const models = getProductModels(prodSel.value);
+        if (!models.length) {
+          modelWrap.classList.add('hidden');
+          modelSel.innerHTML = '<option value="">—</option>';
+          return;
+        }
+        modelWrap.classList.remove('hidden');
+        modelSel.innerHTML = `<option value="">Tự động nhận diện theo tên</option>` +
+          models.map((m) => `<option value="${m.id}">${escapeHTML(m.name)}</option>`).join('');
+      };
+      syncModelOptions();
+      prodSel.addEventListener('change', syncModelOptions);
 
       const handleFile = (file) => {
         if (!file) return;
@@ -486,6 +582,7 @@ export function openManualUploadModal(app, defaultProduct = 'vitek2', onUploaded
             id,
             title: String(fd.get('title') || selectedFile.name).trim(),
             productId: String(fd.get('productId')),
+            modelId: String(fd.get('modelId') || '').trim() || undefined,
             category: String(fd.get('category')),
             version: String(fd.get('version') || '').trim(),
             year: String(fd.get('year') || '').trim(),

@@ -180,6 +180,66 @@ export const BUNDLED_SAFETY_NOTICES = [
     customerTracking: [],
     resourceUrl: 'https://resourcecenter.biomerieux.com/',
     updatedAt: '2026-12-03T10:40:00Z'
+  },
+  {
+    id: 'sn-csn-2026-1405',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1405-0',
+    secondaryRef: 'GCS Portal | MAESTRIA Vault Repair Tool',
+    productId: 'maestria',
+    title: 'MAESTRIA™ — Phát hành công cụ MAESTRIA Vault Repair Tool & Hướng dẫn xử lý lỗi Vault',
+    issueDate: '2026-08-15',
+    dueDate: '',
+    milestones: 'Tài liệu FSE xử lý sự cố HashiCorp Vault / mật mã nội bộ trên máy chủ MAESTRIA™',
+    status: 'active',
+    severity: 'warning',
+    summary: 'Thông báo hỗ trợ kỹ thuật phát hành công cụ MAESTRIA Vault Repair Tool cùng Software Release Note và hướng dẫn Troubleshooting chuyên sâu để khắc phục tình trạng lỗi Vault không khởi động hoặc hỏng chứng chỉ/khóa bí mật trên máy chủ MAESTRIA™.',
+    clinicalImpact: 'Khi Vault bị lỗi, các dịch vụ lõi của MAESTRIA™ có thể không khởi chạy được, gây gián đoạn kết nối thiết bị và truyền kết quả LIS. Sử dụng công cụ Vault Repair Tool giúp khôi phục nhanh máy chủ mà không cần cài lại toàn bộ.',
+    requiredActions: [
+      'Đọc kỹ Software Release Note để xác nhận phiên bản MAESTRIA™ tương thích trước khi chạy công cụ.',
+      'Sao lưu máy chủ / snapshot VM MAESTRIA™ trước khi thực hiện sửa chữa Vault theo hướng dẫn trong CSN 2026-1405-0.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: 'MAESTRIA', name: 'MAESTRIA™ Server', detail: 'Vault Repair Tool & Troubleshooting Guide' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-mae-vault-csn', name: 'CSN 2026-1405-0 - MAESTRIA Vault Repair Tool.pdf', pageCount: 0 },
+      { manualId: 'lib-gcs-mae-vault-rn', name: 'MAESTRIA Vault Repair Tool - Software Release Note.pdf', pageCount: 0 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-06T04:25:00Z'
+  },
+  {
+    id: 'sn-csn-2026-1352',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1352-0',
+    secondaryRef: 'GCS Portal | 069765 R05 A | FilmArray Torch',
+    productId: 'filmarray',
+    modelId: 'fa-torch',
+    title: 'BIOFIRE® FILMARRAY® Torch — Phát hành Field Service Manual mới nhất cho Computer Base (069765 R05 A)',
+    issueDate: '2026-06-18',
+    dueDate: '',
+    milestones: 'Cập nhật Service Manual chuẩn FSE cho BIOFIRE® FILMARRAY® Torch Base',
+    status: 'active',
+    severity: 'info',
+    summary: 'Phát hành phiên bản mới R05 A của tài liệu 069765 (HTFA Computer Base Field Service Manual) cho hệ thống BIOFIRE® FILMARRAY® Torch, bổ sung quy trình tháo lắp, thay thế linh kiện và chẩn đoán lỗi phần cứng Base.',
+    clinicalImpact: 'Giúp kỹ sư hiện trường (FSE) tra cứu sơ đồ kết nối, danh mục linh kiện và quy trình bảo trì chuẩn cho Model FILMARRAY® Torch.',
+    requiredActions: [
+      'Sử dụng bản 069765 R05 A đính kèm làm tài liệu tham chiếu chính thức khi bảo dưỡng hoặc sửa chữa phần cứng FILMARRAY® Torch Computer Base.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '069765 R05 A', name: 'BIOFIRE® FILMARRAY® Torch', detail: 'HTFA Computer Base Field Service Manual' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-fa-torch-sm', name: '069765 - HTFA Computer Base Field Service Manual R05 A.pdf', pageCount: 0 },
+      { manualId: 'lib-gcs-fa-ts-238', name: 'CSN 2023-238-1 - BIOFIRE & FILMARRAY Instrument Failure Handling.pdf', pageCount: 0 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-06T04:25:00Z'
   }
 ];
 

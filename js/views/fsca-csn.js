@@ -2,7 +2,14 @@
 // Hỗ trợ: Lưu bảng REF# bị ảnh hưởng, Quy tắc bioART, Đính kèm nhiều file PDF gốc (tự động index tìm kiếm),
 // và Theo dõi tiến độ gửi thư & thu Phiếu xác nhận (Phụ lục A) theo từng Bệnh viện/Khách hàng!
 
-import { PRODUCTS, PRODUCT_MAP } from '../data/products.js';
+import {
+  PRODUCTS,
+  PRODUCT_MAP,
+  getProductModels,
+  getModelMeta,
+  inferItemModelIds,
+  itemMatchesModel
+} from '../data/products.js';
 import { NOTICE_TYPES } from '../data/seed-fsca.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
@@ -45,7 +52,8 @@ function getDueStatus(dueDateStr, status) {
 
 export function renderFscaCsn(container, app, options = {}) {
   let typeFilter = 'all';
-  let productFilter = app.filters.fscaProductId || 'all';
+  let productFilter = options.productId || app.filters.fscaProductId || 'all';
+  let modelFilter = options.modelId || app.filters.fscaModelId || 'all';
   let statusFilter = 'all';
   let searchQuery = app.filters.fscaQuery || '';
   const expandedTrackingIds = new Set(['sn-fsca-000064']);
@@ -53,6 +61,11 @@ export function renderFscaCsn(container, app, options = {}) {
   const draw = () => {
     const notices = app.state.safetyNotices || [];
     const normQ = normalizeText(searchQuery.trim());
+    const prodModels = productFilter !== 'all' ? getProductModels(productFilter) : [];
+    if (modelFilter !== 'all' && !prodModels.some((m) => m.id === modelFilter)) {
+      modelFilter = 'all';
+      app.filters.fscaModelId = 'all';
+    }
 
     const activeCount = notices.filter((n) => n.status !== 'closed').length;
     const fscaCount = notices.filter((n) => n.type === 'FSCA' && n.status !== 'closed').length;
@@ -65,10 +78,12 @@ export function renderFscaCsn(container, app, options = {}) {
       }
     }
 
-    const filtered = notices
+    const byProdNotices = notices.filter((n) => productFilter === 'all' || n.productId === productFilter || n.productId === 'all');
+
+    const filtered = byProdNotices
       .filter((n) => {
         if (typeFilter !== 'all' && n.type !== typeFilter) return false;
-        if (productFilter !== 'all' && n.productId !== productFilter && n.productId !== 'all') return false;
+        if (modelFilter !== 'all' && n.productId !== 'all' && !itemMatchesModel(n, modelFilter)) return false;
         if (statusFilter !== 'all' && n.status !== statusFilter) return false;
         if (!normQ) return true;
         const itemsText = (n.affectedItems || []).map((i) => `${i.ref} ${i.name} ${i.detail}`).join(' ');
@@ -147,6 +162,17 @@ export function renderFscaCsn(container, app, options = {}) {
         </select>
       </div>
 
+      ${productFilter !== 'all' && prodModels.length > 1 ? `
+        <div class="model-filter-bar" id="fsca-model-bar">
+          <span class="model-filter-label">Model (${escapeHTML(PRODUCT_MAP[productFilter]?.shortName || productFilter)}):</span>
+          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Tất cả (${byProdNotices.length})</button>
+          ${prodModels.map((mod) => {
+            const cnt = byProdNotices.filter((n) => n.productId === 'all' || itemMatchesModel(n, mod.id)).length;
+            return `<button type="button" class="model-pill ${modelFilter === mod.id ? 'active' : ''}" data-mid="${mod.id}">${escapeHTML(mod.shortName)} (${cnt})</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
       ${filtered.length === 0
         ? `<div class="card empty-state">
             ${icon('shield', 38)}
@@ -181,8 +207,18 @@ export function renderFscaCsn(container, app, options = {}) {
 
     container.querySelector('#fsca-prod-filter').addEventListener('change', (e) => {
       productFilter = e.target.value;
+      modelFilter = 'all';
       app.filters.fscaProductId = productFilter;
+      app.filters.fscaModelId = 'all';
       draw();
+    });
+
+    container.querySelectorAll('#fsca-model-bar .model-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modelFilter = btn.dataset.mid;
+        app.filters.fscaModelId = modelFilter;
+        draw();
+      });
     });
 
     container.querySelector('#fsca-status-filter').addEventListener('change', (e) => {
@@ -459,6 +495,10 @@ function renderNoticeCard(n, manuals, isTrackingOpen) {
   const custList = n.customerTracking || [];
   const ackDone = custList.filter((c) => c.ackReceived).length;
 
+  const modelBadges = n.productId !== 'all'
+    ? inferItemModelIds(n).map((mid) => getModelMeta(n.productId, mid)).filter(Boolean)
+    : [];
+
   return `
     <article class="card ts-card" style="border-left:4px solid ${borderAccent};">
       <div class="ts-card-header">
@@ -468,6 +508,7 @@ function renderNoticeCard(n, manuals, isTrackingOpen) {
             <span class="code-chip">${escapeHTML(n.refNumber)}</span>
             ${n.secondaryRef ? `<span class="badge badge-neutral mono">${escapeHTML(n.secondaryRef)}</span>` : ''}
             <span class="badge" style="background:${prod.bgTint}; color:${prod.accent};">${escapeHTML(prod.shortName)}</span>
+            ${modelBadges.map((mod) => `<span class="badge badge-neutral" style="border-color:${mod.accent || 'var(--border-strong)'}50; color:${mod.accent || 'var(--text-secondary)'};">${escapeHTML(mod.shortName)}</span>`).join('')}
             <span class="badge ${statusMeta.badge}">${statusMeta.label}</span>
             ${n.issueDate ? `<span class="badge badge-neutral">Ban hành: ${escapeHTML(n.issueDate)}</span>` : ''}
             ${dueBadge ? `<span class="badge ${dueBadge.cls}">${escapeHTML(dueBadge.text)}</span>` : ''}

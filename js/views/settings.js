@@ -18,18 +18,101 @@ import {
   syncWithSupabase
 } from '../services/cloud-service.js';
 import { escapeHTML, formatFileSize } from '../services/pdf-service.js';
+import {
+  OWNER_EMAIL,
+  getAuthConfig,
+  saveAuthConfig,
+  changePassword,
+  normalizeEmail
+} from '../services/auth-service.js';
 
 export async function renderSettings(container, app) {
   const aiConfig = app.state.aiConfig || { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', baseUrl: '' };
   const sbConfig = app.state.supabaseConfig || { url: '', anonKey: '' };
+  const authCfg = getAuthConfig();
+  const session = app.state.authSession;
   const est = await getStorageEstimate();
   const cloudUser = sbConfig.url && sbConfig.anonKey ? await getCloudUser(sbConfig) : null;
 
   container.innerHTML = `
     <div class="page-header">
       <div>
-        <h1>Cài đặt Cloud, AI & Quản lý Dữ liệu</h1>
-        <p>Đồng bộ dữ liệu & Manual PDF lên Supabase để mở trên điện thoại/iPad khi đi hiện trường, và cấu hình Trợ lý AI.</p>
+        <h1>Cài đặt Tài khoản, Bảo mật, Cloud &amp; Dữ liệu</h1>
+        <p>Quản lý quyền truy cập riêng cho tài khoản Google (<code>${escapeHTML(OWNER_EMAIL)}</code>), đồng bộ Supabase và cấu hình Trợ lý AI.</p>
+      </div>
+    </div>
+
+    <!-- BẢO MẬT TÀI KHOẢN & GOOGLE SIGN-IN -->
+    <div class="card" style="margin-bottom:18px; border-left:4px solid var(--brand-primary);">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <div>
+          <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px;">${icon('shield', 18)} Bảo mật Tài khoản &amp; Đăng nhập Google</h3>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+            Đang đăng nhập: <strong>${escapeHTML(session?.name || OWNER_EMAIL)}</strong> (<code>${escapeHTML(session?.email || OWNER_EMAIL)}</code>)
+            • Phương thức: <span class="badge badge-info">${session?.provider === 'google' ? 'Google OAuth' : 'Email & Mật khẩu'}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-app-logout">Đăng xuất ngay</button>
+      </div>
+
+      <div class="grid-2" style="gap:16px; align-items:start;">
+        <!-- Đổi mật khẩu -->
+        <div style="padding:13px; border-radius:10px; background:var(--bg-surface-2); border:1px solid var(--border-subtle);">
+          <div style="font-size:13.5px; font-weight:700; margin-bottom:8px;">Đổi mật khẩu tài khoản (${escapeHTML(session?.email || OWNER_EMAIL)})</div>
+          <form id="app-change-pw-form" class="form-grid">
+            <div class="form-group full">
+              <label>Mật khẩu hiện tại</label>
+              <input type="password" class="input" name="currentPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại..." />
+            </div>
+            <div class="form-group">
+              <label>Mật khẩu mới (≥ 8 ký tự)</label>
+              <input type="password" class="input" name="newPassword" required minlength="8" autocomplete="new-password" placeholder="Mật khẩu mới..." />
+            </div>
+            <div class="form-group">
+              <label>Xác nhận mật khẩu mới</label>
+              <input type="password" class="input" name="confirmNewPassword" required minlength="8" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới..." />
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn btn-primary btn-sm">${icon('check', 15)} Cập nhật mật khẩu</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Cấu hình Google OAuth & Allowlist -->
+        <div style="padding:13px; border-radius:10px; background:var(--bg-surface-2); border:1px solid var(--border-subtle);">
+          <div style="font-size:13.5px; font-weight:700; margin-bottom:6px;">Cấu hình Đăng nhập Google OAuth &amp; Danh sách Email được phép</div>
+          <form id="app-google-cfg-form" class="form-grid" style="margin-bottom:12px;">
+            <div class="form-group full">
+              <label>Google OAuth 2.0 Client ID (Web Application)</label>
+              <input type="text" class="input mono" name="googleClientId" placeholder="123456789-xxxx.apps.googleusercontent.com" value="${escapeHTML(authCfg.googleClientId || '')}" />
+              <div class="form-hint">Authorized JS Origin: <code class="mono">${escapeHTML(window.location.origin)}</code></div>
+            </div>
+            <div class="form-group full">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+                <input type="checkbox" name="requireGoogleOnly" ${authCfg.requireGoogleOnly ? 'checked' : ''} />
+                <span>Chỉ cho phép đăng nhập bằng nút Google (khóa mật khẩu khi đã có Client ID)</span>
+              </label>
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn btn-secondary btn-sm">${icon('check', 15)} Lưu cấu hình Google OAuth</button>
+            </div>
+          </form>
+
+          <div style="padding-top:10px; border-top:1px solid var(--border-subtle);">
+            <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">Email được phép đăng nhập / đăng ký (Allowlist):</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+              ${authCfg.allowedEmails.map((em) => `
+                <span class="badge ${em === OWNER_EMAIL ? 'badge-success' : 'badge-neutral'}" style="gap:6px;">
+                  ${escapeHTML(em)} ${em === OWNER_EMAIL ? '(Chủ sở hữu)' : `<button type="button" class="btn-rm-allow-email" data-email="${escapeHTML(em)}" style="border:none; background:none; cursor:pointer; color:var(--danger); font-weight:700; padding:0;">×</button>`}
+                </span>
+              `).join('')}
+            </div>
+            <div style="display:flex; gap:6px;">
+              <input type="email" class="input" id="inp-add-allow-email" placeholder="Thêm email khác nếu muốn chia sẻ (tùy chọn)..." style="font-size:12.5px;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-allow-email">Thêm</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -151,6 +234,68 @@ export async function renderSettings(container, app) {
       </div>
     </div>
   `;
+
+  // Account security & Google OAuth events
+  container.querySelector('#btn-app-logout')?.addEventListener('click', () => app.logout());
+
+  container.querySelector('#app-change-pw-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const curPw = String(fd.get('currentPassword') || '');
+    const newPw = String(fd.get('newPassword') || '');
+    const confirmPw = String(fd.get('confirmNewPassword') || '');
+    if (newPw !== confirmPw) {
+      showToast('Mật khẩu mới và xác nhận không khớp.', 'error');
+      return;
+    }
+    try {
+      await changePassword(session?.email || OWNER_EMAIL, curPw, newPw);
+      showToast('Đã cập nhật mật khẩu mới thành công!', 'success');
+      e.target.reset();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  container.querySelector('#app-google-cfg-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const cid = String(fd.get('googleClientId') || '').trim();
+    const requireGoogleOnly = Boolean(fd.get('requireGoogleOnly'));
+    if (cid && !cid.includes('.apps.googleusercontent.com')) {
+      showToast('Client ID Google thường kết thúc bằng ".apps.googleusercontent.com".', 'error');
+      return;
+    }
+    saveAuthConfig({ googleClientId: cid, requireGoogleOnly });
+    showToast('Đã lưu cấu hình Đăng nhập Google OAuth!', 'success');
+    renderSettings(container, app);
+  });
+
+  container.querySelector('#btn-add-allow-email')?.addEventListener('click', () => {
+    const inp = container.querySelector('#inp-add-allow-email');
+    const em = normalizeEmail(inp?.value);
+    if (!em || !em.includes('@')) {
+      showToast('Vui lòng nhập email hợp lệ.', 'error');
+      return;
+    }
+    const cur = getAuthConfig().allowedEmails;
+    if (!cur.includes(em)) {
+      saveAuthConfig({ allowedEmails: [...cur, em] });
+      showToast(`Đã cấp phép cho ${em}.`, 'success');
+      renderSettings(container, app);
+    }
+  });
+
+  container.querySelectorAll('.btn-rm-allow-email').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = normalizeEmail(btn.dataset.email);
+      if (target === OWNER_EMAIL) return;
+      const next = getAuthConfig().allowedEmails.filter((x) => x !== target);
+      saveAuthConfig({ allowedEmails: next });
+      showToast(`Đã thu hồi quyền của ${target}.`, 'info');
+      renderSettings(container, app);
+    });
+  });
 
   // AI provider switch
   const provSel = container.querySelector('#ai-provider-sel');

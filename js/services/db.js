@@ -289,6 +289,19 @@ export async function initializeDatabase() {
     await putMany(STORES.TROUBLESHOOTING, MAESTRIA_ERROR_CODES);
     await setSetting('maestria_error_codes_v1', true);
   }
+  // 12. Nạp 10 tài liệu GCS Portal đợt 1 (FilmArray SM/TS/LIS/HL7/VILINK, MAESTRIA Vault/LIS Rev 11, BTA 3D DN24-005), 2 CSN mới & 3 Service Logs thực tế của người dùng
+  const syncedGcsBatch1 = await getSetting('gcs_batch1_and_user_logs_v1', false);
+  if (!syncedGcsBatch1) {
+    const gcsManuals = BUNDLED_LIBRARY_MANUALS.filter((m) => String(m.id).startsWith('lib-gcs-'));
+    if (gcsManuals.length > 0) await putMany(STORES.MANUALS, gcsManuals);
+    const gcsNotices = BUNDLED_SAFETY_NOTICES.filter((n) => ['sn-csn-2026-1405', 'sn-csn-2026-1352'].includes(n.id));
+    if (gcsNotices.length > 0) await putMany(STORES.SAFETY_NOTICES, gcsNotices);
+    for (const oldSampleId of ['log-001', 'log-002', 'log-003']) {
+      await deleteItem(STORES.SERVICE_LOGS, oldSampleId);
+    }
+    await putMany(STORES.SERVICE_LOGS, SEED_SERVICE_LOGS);
+    await setSetting('gcs_batch1_and_user_logs_v1', true);
+  }
 }
 
 export async function exportAllDataJSON() {

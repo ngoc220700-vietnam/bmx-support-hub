@@ -1,7 +1,14 @@
 // Kho Mã lỗi & Quy trình Troubleshooting cho 7 hệ thống bioMérieux
 // Thiết kế Master-Detail trực quan: Bấm chọn từng Mã lỗi bên trái => Xem ngay Mô tả lỗi, Nguyên nhân & Cách xử lý từng bước bên phải!
 
-import { PRODUCTS, PRODUCT_MAP } from '../data/products.js';
+import {
+  PRODUCTS,
+  PRODUCT_MAP,
+  getProductModels,
+  getModelMeta,
+  inferItemModelIds,
+  itemMatchesModel
+} from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
 import { openPdfViewer } from '../components/pdf-viewer.js';
@@ -38,6 +45,7 @@ function numericCodeSortKey(code = '') {
 
 export function renderTroubleshooting(container, app, options = {}) {
   let activeProduct = options.productId || app.filters.productId || 'all';
+  let modelFilter = options.modelId || app.filters.modelId || 'all';
   let searchQuery = app.filters.tsQuery || '';
   let severityFilter = 'all';
   let groupFilter = 'all'; // 'all' | 'instrument' | 'operator'
@@ -47,7 +55,16 @@ export function renderTroubleshooting(container, app, options = {}) {
     const allItems = app.state.troubleshooting || [];
     const normQ = normalizeText(searchQuery.trim());
 
-    const byProduct = allItems.filter((item) => activeProduct === 'all' || item.productId === activeProduct);
+    const selectedProd = activeProduct !== 'all' ? PRODUCT_MAP[activeProduct] : null;
+    const prodModels = selectedProd ? getProductModels(selectedProd.id) : [];
+    const selectableModels = prodModels.filter((m) => !m.isShared);
+    if (modelFilter !== 'all' && !prodModels.some((m) => m.id === modelFilter)) {
+      modelFilter = 'all';
+      app.filters.modelId = 'all';
+    }
+
+    const byProductAll = allItems.filter((item) => activeProduct === 'all' || item.productId === activeProduct);
+    const byProduct = byProductAll.filter((item) => itemMatchesModel(item, modelFilter));
     const hasGroups = byProduct.some((x) => x.errorGroup === 'instrument' || x.errorGroup === 'operator' || x.errorGroup === 'software');
     const instrumentCnt = byProduct.filter((x) => x.errorGroup === 'instrument').length;
     const operatorCnt = byProduct.filter((x) => x.errorGroup === 'operator').length;
@@ -84,11 +101,14 @@ export function renderTroubleshooting(container, app, options = {}) {
     }
 
     const activeItem = filtered.find((x) => x.id === selectedId) || null;
-    const selectedProd = activeProduct !== 'all' ? PRODUCT_MAP[activeProduct] : null;
+    const activeModelMeta = selectedProd && modelFilter !== 'all' ? getModelMeta(selectedProd.id, modelFilter) : null;
     const prodManuals = selectedProd
-      ? (app.state.manuals || []).filter(
-          (m) => m.productId === selectedProd.id || (Array.isArray(m.alsoForProducts) && m.alsoForProducts.includes(selectedProd.id))
-        )
+      ? (app.state.manuals || []).filter((m) => {
+          const prodMatch = m.productId === selectedProd.id || (Array.isArray(m.alsoForProducts) && m.alsoForProducts.includes(selectedProd.id));
+          if (!prodMatch) return false;
+          if (modelFilter !== 'all') return itemMatchesModel(m, modelFilter);
+          return true;
+        })
       : [];
     const grpLabelInst =
       activeProduct === 'bactalert3d'
@@ -154,15 +174,26 @@ export function renderTroubleshooting(container, app, options = {}) {
         }).join('')}
       </div>
 
+      ${selectedProd && selectableModels.length > 1 ? `
+        <div class="model-filter-bar" id="ts-model-bar">
+          <span class="model-filter-label">Tách theo Model (${escapeHTML(selectedProd.shortName)}):</span>
+          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Tất cả (${byProductAll.length})</button>
+          ${selectableModels.map((mod) => {
+            const cnt = byProductAll.filter((item) => itemMatchesModel(item, mod.id)).length;
+            return `<button type="button" class="model-pill ${modelFilter === mod.id ? 'active' : ''}" data-mid="${mod.id}">${escapeHTML(mod.shortName)} (${cnt})</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
       ${selectedProd ? `
-        <div class="card" style="margin-bottom:14px; border-left:4px solid ${selectedProd.accent}; background:var(--bg-surface); padding:14px 16px;">
+        <div class="card" style="margin-bottom:14px; border-left:4px solid ${activeModelMeta?.accent || selectedProd.accent}; background:var(--bg-surface); padding:14px 16px;">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px;">
             <div>
-              <strong style="font-size:15.5px;">${escapeHTML(selectedProd.name)}</strong>
+              <strong style="font-size:15.5px;">${escapeHTML(activeModelMeta ? activeModelMeta.name : selectedProd.name)}</strong>
               <span class="badge badge-neutral" style="margin-left:8px;">${escapeHTML(selectedProd.category)}</span>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-sm btn-secondary" id="prod-open-manuals">${icon('book', 14)} Manual (${escapeHTML(selectedProd.shortName)})</button>
+              <button class="btn btn-sm btn-secondary" id="prod-open-manuals">${icon('book', 14)} Manual (${escapeHTML(activeModelMeta ? activeModelMeta.shortName : selectedProd.shortName)})</button>
               ${selectedProd.hasReagents ? `<button class="btn btn-sm btn-secondary" id="prod-open-ifu" style="color:#7C3AED; border-color:rgba(124,58,237,0.35);">${icon('microscope', 14)} IFU Hóa chất (${escapeHTML(selectedProd.reagentLabel)})</button>` : ''}
               <button class="btn btn-sm btn-secondary" id="prod-ask-ai">${icon('sparkles', 14)} Hỏi AI</button>
             </div>
@@ -199,10 +230,10 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? `<div class="card empty-state" style="text-align:left; padding:22px;">
             <div style="text-align:center; margin-bottom:${prodManuals.length ? '18px' : '0'};">
               ${icon('wrench', 34)}
-              <h3>Chưa biên soạn bảng mã lỗi Troubleshooting cho ${selectedProd ? escapeHTML(selectedProd.name) : 'mục này'}</h3>
+              <h3>Chưa có bảng mã lỗi riêng cho ${activeModelMeta ? escapeHTML(activeModelMeta.name) : selectedProd ? escapeHTML(selectedProd.name) : 'mục này'}</h3>
               <p>${prodManuals.length
-                ? `Hệ thống đã có sẵn <strong>${prodManuals.length} tài liệu Manual / Service Manual PDF</strong> của <strong>${escapeHTML(selectedProd.shortName)}</strong> bên dưới — bạn có thể bấm mở đọc trực tiếp ngay hoặc chuyển sang mục <strong>Manual &amp; IFU</strong>.`
-                : 'Thử đổi từ khóa tìm kiếm, chọn thiết bị khác hoặc bấm "Thêm mã lỗi mới" để lưu hướng dẫn xử lý.'}</p>
+                ? `Hệ thống đã có sẵn <strong>${prodManuals.length} tài liệu Manual / Service Manual / CSN PDF</strong> riêng của <strong>${escapeHTML(activeModelMeta ? activeModelMeta.name : selectedProd.shortName)}</strong> bên dưới — bạn có thể bấm mở đọc trực tiếp ngay hoặc chuyển sang mục <strong>Manual &amp; IFU</strong>.`
+                : 'Thử đổi từ khóa tìm kiếm, chọn model/thiết bị khác hoặc bấm "Thêm mã lỗi mới" để lưu hướng dẫn xử lý.'}</p>
               ${prodManuals.length ? `<button class="btn btn-primary btn-sm" id="empty-open-all-manuals" style="margin-top:8px;">${icon('book', 14)} Mở Thư viện Manual &amp; IFU (${prodManuals.length} tài liệu)</button>` : ''}
             </div>
             ${prodManuals.length ? `
@@ -242,7 +273,20 @@ export function renderTroubleshooting(container, app, options = {}) {
     container.querySelectorAll('#ts-product-chips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeProduct = btn.dataset.pid;
+        modelFilter = 'all';
         app.filters.productId = activeProduct;
+        app.filters.modelId = 'all';
+        groupFilter = 'all';
+        selectedId = null;
+        draw();
+      });
+    });
+
+    // Model filter pills
+    container.querySelectorAll('#ts-model-bar .model-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modelFilter = btn.dataset.mid;
+        app.filters.modelId = modelFilter;
         groupFilter = 'all';
         selectedId = null;
         draw();
@@ -282,15 +326,17 @@ export function renderTroubleshooting(container, app, options = {}) {
     if (selectedProd) {
       container.querySelector('#prod-open-manuals').addEventListener('click', () => {
         app.filters.manualProductId = selectedProd.id;
+        app.filters.manualModelId = modelFilter;
         app.filters.manualCategory = 'all';
-        app.navigate('manuals', { productId: selectedProd.id, category: 'all' });
+        app.navigate('manuals', { productId: selectedProd.id, modelId: modelFilter, category: 'all' });
       });
       const ifuBtn = container.querySelector('#prod-open-ifu');
       if (ifuBtn) {
         ifuBtn.addEventListener('click', () => {
           app.filters.manualProductId = selectedProd.id;
+          app.filters.manualModelId = 'all';
           app.filters.manualCategory = 'reagent_ifu';
-          app.navigate('manuals', { productId: selectedProd.id, category: 'reagent_ifu' });
+          app.navigate('manuals', { productId: selectedProd.id, modelId: 'all', category: 'reagent_ifu' });
         });
       }
       container.querySelector('#prod-ask-ai').addEventListener('click', () => {
@@ -301,8 +347,9 @@ export function renderTroubleshooting(container, app, options = {}) {
     container.querySelector('#empty-open-all-manuals')?.addEventListener('click', () => {
       if (!selectedProd) return;
       app.filters.manualProductId = selectedProd.id;
+      app.filters.manualModelId = modelFilter;
       app.filters.manualCategory = 'all';
-      app.navigate('manuals', { productId: selectedProd.id, category: 'all' });
+      app.navigate('manuals', { productId: selectedProd.id, modelId: modelFilter, category: 'all' });
     });
 
     container.querySelectorAll('.empty-manual-card').forEach((card) => {
@@ -528,6 +575,10 @@ function renderCaseDetail(item, manuals) {
   const maeInst = item.productId === 'maestria' && item.manualId !== 'lib-mae-sm-inst' && item.instPage > 0 ? manuals.find((m) => m.id === 'lib-mae-sm-inst') : null;
   const maeUm = item.productId === 'maestria' && item.manualId !== 'lib-mae-um' ? manuals.find((m) => m.id === 'lib-mae-um') : null;
 
+  const itemModelBadges = inferItemModelIds(item)
+    .map((mid) => getModelMeta(item.productId, mid))
+    .filter((m) => m && !m.isShared);
+
   return `
     <article class="card ts-detail-card">
       <div class="ts-mobile-back-wrap">
@@ -538,6 +589,7 @@ function renderCaseDetail(item, manuals) {
         <div style="flex:1; min-width:220px;">
           <div class="ts-meta">
             <span class="badge" style="background:${prod.bgTint || 'var(--brand-soft)'}; color:${prod.accent};">${escapeHTML(prod.shortName)}</span>
+            ${itemModelBadges.map((mod) => `<span class="badge badge-neutral" style="border-color:${mod.accent || 'var(--border-strong)'}50; color:${mod.accent || 'var(--text-secondary)'};">${escapeHTML(mod.shortName)}</span>`).join('')}
             ${item.code ? `<span class="ts-detail-code-badge">Mã lỗi ${escapeHTML(item.code)}</span>` : ''}
             ${sevMap[item.severity] || sevMap.warning}
             ${groupBadge}

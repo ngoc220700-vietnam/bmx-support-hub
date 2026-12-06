@@ -4,8 +4,10 @@ import { PRODUCTS, PRODUCT_MAP } from './data/products.js';
 import { STORES, initializeDatabase, getAll, getSetting, setSetting } from './services/db.js';
 import { searchIndexedPdfPages, escapeHTML, normalizeText } from './services/pdf-service.js';
 import { icon } from './components/icons.js';
-import { openModal } from './components/toast.js';
+import { openModal, showToast } from './components/toast.js';
 import { openPdfViewer } from './components/pdf-viewer.js';
+import { getActiveSession, logoutSession } from './services/auth-service.js';
+import { renderAuthScreen } from './views/auth.js';
 
 import { renderDashboard } from './views/dashboard.js';
 import { renderTroubleshooting } from './views/troubleshooting.js';
@@ -31,13 +33,17 @@ const app = {
   currentView: 'dashboard',
   filters: {
     productId: 'all',
+    modelId: 'all',
     manualProductId: 'all',
+    manualModelId: 'all',
     manualCategory: 'all',
     fscaProductId: 'all',
+    fscaModelId: 'all',
     fscaQuery: '',
     tsQuery: ''
   },
   state: {
+    authSession: null,
     troubleshooting: [],
     safetyNotices: [],
     manuals: [],
@@ -50,15 +56,54 @@ const app = {
     supabaseConfig: {},
     theme: 'light'
   },
+  _shortcutsBound: false,
 
   async init() {
+    this.registerServiceWorker();
+    const savedTheme = localStorage.getItem('bmx_theme_pref') || 'light';
+    this.applyTheme(savedTheme);
+
+    const session = getActiveSession();
+    if (!session) {
+      this.showAuthGate();
+      return;
+    }
+    await this.bootAuthenticatedApp(session);
+  },
+
+  showAuthGate() {
+    this.state.authSession = null;
+    const root = document.getElementById('app-root');
+    renderAuthScreen(root, async (session) => {
+      await this.bootAuthenticatedApp(session);
+      showToast(`Chào mừng ${session.name || session.email} đã đăng nhập!`, 'success');
+    });
+  },
+
+  async bootAuthenticatedApp(session) {
+    this.state.authSession = session;
+    const root = document.getElementById('app-root');
+    root.innerHTML = `
+      <div style="display:grid; place-items:center; min-height:100vh; color:#475569; font-family:system-ui,sans-serif;">
+        Đang tải dữ liệu bMX Clinical &amp; Field Support Hub...
+      </div>
+    `;
     await initializeDatabase();
     await this.reloadState();
+    this.state.authSession = session;
     this.applyTheme(this.state.theme || 'light');
     this.renderShell();
-    this.bindGlobalShortcuts();
+    if (!this._shortcutsBound) {
+      this.bindGlobalShortcuts();
+      this._shortcutsBound = true;
+    }
     this.navigate('dashboard');
-    this.registerServiceWorker();
+  },
+
+  logout() {
+    logoutSession();
+    this.showAuthGate();
+    showToast('Đã đăng xuất khỏi bMX Support Hub.', 'info');
   },
 
   async reloadState() {
@@ -89,6 +134,7 @@ const app = {
     ]);
 
     this.state = {
+      authSession: this.state.authSession,
       troubleshooting,
       safetyNotices,
       manuals,
@@ -107,6 +153,7 @@ const app = {
 
   applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('bmx_theme_pref', theme);
     this.state.theme = theme;
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) {
@@ -144,12 +191,22 @@ const app = {
               </button>
             `).join('')}
 
-            <div class="nav-section-label" style="margin-top:10px;">7 Hệ thống bioMérieux</div>
+            <div class="nav-section-label" style="margin-top:10px;">7 Hệ thống &amp; Model</div>
             ${PRODUCTS.map((p) => `
               <button class="nav-item sidebar-product-btn" data-pid="${p.id}">
                 <span class="sidebar-product-dot" style="background:${p.accent};"></span>
                 <span>${escapeHTML(p.shortName)}</span>
               </button>
+              ${(p.models || []).filter((m) => !m.isShared).length > 1 ? `
+                <div class="sidebar-submodels">
+                  ${p.models.filter((m) => !m.isShared).map((m) => `
+                    <button class="sidebar-submodel-btn" data-pid="${p.id}" data-mid="${m.id}">
+                      <span class="sidebar-product-dot" style="background:${m.accent || p.accent}; width:6px; height:6px;"></span>
+                      <span>${escapeHTML(m.shortName)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
             `).join('')}
           </nav>
           <div class="sidebar-footer">
@@ -157,7 +214,7 @@ const app = {
               <span class="dot"></span>
               <span id="sidebar-cloud-label">Chế độ Cục bộ</span>
             </button>
-            <span style="font-size:11px;">v1.0 PWA</span>
+            <button class="btn btn-ghost btn-sm" id="sidebar-logout-btn" title="Đăng xuất tài khoản" style="padding:4px 8px; font-size:11.5px; color:var(--danger);">Đăng xuất</button>
           </div>
         </aside>
 
@@ -172,6 +229,14 @@ const app = {
               </button>
             </div>
             <div class="topbar-actions">
+              ${this.state.authSession ? `
+                <button class="topbar-user-pill" id="topbar-user-btn" title="Tài khoản: ${escapeHTML(this.state.authSession.email)} (Bấm để mở Cài đặt & Đổi mật khẩu)">
+                  ${this.state.authSession.picture
+                    ? `<img src="${escapeHTML(this.state.authSession.picture)}" alt="" class="topbar-avatar" />`
+                    : `<span class="topbar-avatar-fallback">${escapeHTML((this.state.authSession.name || this.state.authSession.email || 'N').slice(0, 1).toUpperCase())}</span>`}
+                  <span class="hide-xs topbar-user-email">${escapeHTML(this.state.authSession.email)}</span>
+                </button>
+              ` : ''}
               <button class="btn-icon" id="theme-toggle-btn" title="Đổi giao diện Sáng/Tối">${icon(this.state.theme === 'dark' ? 'sun' : 'moon', 18)}</button>
               <button class="btn btn-primary btn-sm" id="topbar-ai-btn">${icon('sparkles', 15)} <span class="hide-xs">Hỏi AI</span></button>
             </div>
@@ -215,8 +280,41 @@ const app = {
     root.querySelectorAll('.sidebar-product-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         closeDrawer();
-        this.filters.productId = btn.dataset.pid;
-        this.navigate('troubleshooting');
+        const pid = btn.dataset.pid;
+        if (this.currentView === 'manuals') {
+          this.filters.manualProductId = pid;
+          this.filters.manualModelId = 'all';
+          this.navigate('manuals', { productId: pid, modelId: 'all' });
+        } else if (this.currentView === 'fsca') {
+          this.filters.fscaProductId = pid;
+          this.filters.fscaModelId = 'all';
+          this.navigate('fsca', { productId: pid, modelId: 'all' });
+        } else {
+          this.filters.productId = pid;
+          this.filters.modelId = 'all';
+          this.navigate('troubleshooting', { productId: pid, modelId: 'all' });
+        }
+      });
+    });
+
+    root.querySelectorAll('.sidebar-submodel-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        const pid = btn.dataset.pid;
+        const mid = btn.dataset.mid;
+        if (this.currentView === 'fsca') {
+          this.filters.fscaProductId = pid;
+          this.filters.fscaModelId = mid;
+          this.navigate('fsca', { productId: pid, modelId: mid });
+        } else if (this.currentView === 'manuals') {
+          this.filters.manualProductId = pid;
+          this.filters.manualModelId = mid;
+          this.navigate('manuals', { productId: pid, modelId: mid });
+        } else {
+          this.filters.productId = pid;
+          this.filters.modelId = mid;
+          this.navigate('troubleshooting', { productId: pid, modelId: mid });
+        }
       });
     });
 
@@ -224,6 +322,13 @@ const app = {
     document.getElementById('topbar-ai-btn').addEventListener('click', () => this.navigate('ai'));
     document.getElementById('sidebar-cloud-pill').addEventListener('click', () => {
       closeDrawer();
+      this.navigate('settings');
+    });
+    document.getElementById('sidebar-logout-btn')?.addEventListener('click', () => {
+      closeDrawer();
+      this.logout();
+    });
+    document.getElementById('topbar-user-btn')?.addEventListener('click', () => {
       this.navigate('settings');
     });
     document.getElementById('global-search-btn').addEventListener('click', () => this.openCommandPalette());
@@ -303,6 +408,7 @@ const app = {
 
   bindGlobalShortcuts() {
     document.addEventListener('keydown', (e) => {
+      if (!this.state.authSession) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.openCommandPalette();

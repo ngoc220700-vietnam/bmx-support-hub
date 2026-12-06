@@ -1,6 +1,6 @@
 // Trang Tổng quan (Dashboard) - Trung tâm điều phối 7 hệ thống bioMérieux
 
-import { PRODUCTS, PRODUCT_MAP } from '../data/products.js';
+import { PRODUCTS, PRODUCT_MAP, itemMatchesModel } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { escapeHTML } from '../services/pdf-service.js';
 
@@ -90,6 +90,14 @@ export function renderDashboard(container, app) {
               <span class="product-cat">${escapeHTML(p.category)}</span>
             </div>
             <p class="product-desc">${escapeHTML(p.description)}</p>
+            ${(p.models || []).filter((m) => !m.isShared).length > 1 ? `
+              <div class="dash-model-pills">
+                ${p.models.filter((m) => !m.isShared).map((m) => {
+                  const mCnt = mAll.filter((doc) => itemMatchesModel(doc, m.id)).length;
+                  return `<button type="button" class="dash-model-pill btn-dash-model" data-pid="${p.id}" data-mid="${m.id}" title="Mở tài liệu riêng cho ${escapeHTML(m.name)}">${escapeHTML(m.shortName)} (${mCnt})</button>`;
+                }).join('')}
+              </div>
+            ` : ''}
             ${p.hasReagents ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn btn-sm btn-secondary btn-prod-manuals" data-pid="${p.id}" style="font-size:11.5px; padding:4px 9px;">${icon('book', 13)} Manual (${docCount})</button>
@@ -186,12 +194,23 @@ export function renderDashboard(container, app) {
     el.addEventListener('click', () => app.navigate(el.dataset.nav));
   });
 
+  container.querySelectorAll('.btn-dash-model').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      app.filters.manualProductId = btn.dataset.pid;
+      app.filters.manualModelId = btn.dataset.mid;
+      app.filters.manualCategory = 'all';
+      app.navigate('manuals', { productId: btn.dataset.pid, modelId: btn.dataset.mid, category: 'all' });
+    });
+  });
+
   container.querySelectorAll('.btn-prod-manuals').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       app.filters.manualProductId = btn.dataset.pid;
+      app.filters.manualModelId = 'all';
       app.filters.manualCategory = 'all';
-      app.navigate('manuals', { productId: btn.dataset.pid, category: 'all' });
+      app.navigate('manuals', { productId: btn.dataset.pid, modelId: 'all', category: 'all' });
     });
   });
 
@@ -199,15 +218,17 @@ export function renderDashboard(container, app) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       app.filters.manualProductId = btn.dataset.pid;
+      app.filters.manualModelId = 'all';
       app.filters.manualCategory = 'reagent_ifu';
-      app.navigate('manuals', { productId: btn.dataset.pid, category: 'reagent_ifu' });
+      app.navigate('manuals', { productId: btn.dataset.pid, modelId: 'all', category: 'reagent_ifu' });
     });
   });
 
   container.querySelectorAll('[data-product-id]').forEach((card) => {
     card.addEventListener('click', () => {
       app.filters.productId = card.dataset.productId;
-      app.navigate('troubleshooting');
+      app.filters.modelId = 'all';
+      app.navigate('troubleshooting', { productId: card.dataset.productId, modelId: 'all' });
     });
   });
 

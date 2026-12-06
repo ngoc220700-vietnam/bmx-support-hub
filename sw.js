@@ -3,7 +3,7 @@
 // - Mã nguồn (HTML/JS/CSS/JSON): Network-First -> luôn lấy bản cập nhật mới nhất ngay khi mở web có mạng, mất mạng dùng cache!
 // - Thư viện nặng & tài liệu PDF: Cache-First -> tải siêu nhanh sau lần mở đầu tiên!
 
-const CACHE_NAME = 'bmx-support-hub-v19';
+const CACHE_NAME = 'bmx-support-hub-v21';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,11 +36,13 @@ const APP_SHELL = [
   './js/services/translate-service.js',
   './js/services/excel-service.js',
   './js/services/ai-service.js',
+  './js/services/auth-service.js',
   './js/services/cloud-service.js',
   './js/components/icons.js',
   './js/components/toast.js',
   './js/components/pdf-viewer.js',
   './js/components/translate-modal.js',
+  './js/views/auth.js',
   './js/views/dashboard.js',
   './js/views/troubleshooting.js',
   './js/views/fsca-csn.js',
