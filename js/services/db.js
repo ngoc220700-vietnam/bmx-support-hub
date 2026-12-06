@@ -302,6 +302,23 @@ export async function initializeDatabase() {
     await putMany(STORES.SERVICE_LOGS, SEED_SERVICE_LOGS);
     await setSetting('gcs_batch1_and_user_logs_v1', true);
   }
+  // 13. Nạp toàn bộ 18 FSCA/CSN PDF + 2 FA tracking từ GCS Portal (nâng lên 26 FSCA/CSN) & 4 Service Manual mới (VITEK 2 Compact 049293-03, VITEK COMPACT PRO 062903-03, BTA 3D PM 514692-6EN1, Escalation Sheets 2023-333-4) + nâng cấp VIRTUO SM 044439-08 & CSN 2026-1213-1
+  const syncedGcsFull = await getSetting('gcs_fsca_and_service_manuals_v2', false);
+  if (!syncedGcsFull) {
+    const updatedManuals = BUNDLED_LIBRARY_MANUALS.filter(
+      (m) => String(m.id).startsWith('lib-gcs-') || m.id === 'lib-csn-2026-1213' || m.id === 'lib-vir-sm-31'
+    );
+    if (updatedManuals.length > 0) await putMany(STORES.MANUALS, updatedManuals);
+
+    const existingNotices = await getAll(STORES.SAFETY_NOTICES);
+    const trackingById = new Map(existingNotices.map((n) => [n.id, n.customerTracking || []]));
+    const mergedNotices = BUNDLED_SAFETY_NOTICES.map((n) => ({
+      ...n,
+      customerTracking: trackingById.get(n.id)?.length ? trackingById.get(n.id) : (n.customerTracking || [])
+    }));
+    await putMany(STORES.SAFETY_NOTICES, mergedNotices);
+    await setSetting('gcs_fsca_and_service_manuals_v2', true);
+  }
 }
 
 export async function exportAllDataJSON() {
