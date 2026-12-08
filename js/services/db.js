@@ -319,6 +319,13 @@ export async function initializeDatabase() {
     await putMany(STORES.SAFETY_NOTICES, mergedNotices);
     await setSetting('gcs_fsca_and_service_manuals_v2', true);
   }
+  // 14. Nạp bổ sung Package Insert / IFU chính hãng thẻ VITEK 2 AST-N443 (REF 424541, 062412-01)
+  const syncedAstN443 = await getSetting('vitek2_ifu_ast_n443_v1', false);
+  if (!syncedAstN443) {
+    const n443 = BUNDLED_LIBRARY_MANUALS.find((m) => m.id === 'lib-v2-ifu-ast-n443');
+    if (n443) await putItem(STORES.MANUALS, n443);
+    await setSetting('vitek2_ifu_ast_n443_v1', true);
+  }
 }
 
 export async function exportAllDataJSON() {

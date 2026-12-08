@@ -2483,5 +2483,23 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "bundled": true,
         "cloudSynced": false,
         "uploadedAt": "2026-12-06T04:56:00Z"
+    },
+    {
+        "id": "lib-v2-ifu-ast-n443",
+        "title": "Package Insert / IFU Thẻ kháng sinh đồ VITEK® 2 AST-N443 (REF 424541)",
+        "productId": "vitek2",
+        "modelId": "v2-shared",
+        "alsoForProducts": [],
+        "category": "reagent_ifu",
+        "version": "AST-N443 (062412-01 | REF 424541)",
+        "year": "2023",
+        "notes": "Reagent IFU chính hãng (EN — dùng nút Dịch VI để đọc song ngữ). Lưu ý: REF 424541 thuộc phạm vi theo dõi FA-TWD-000064 (cza02n/ipm05n/ipr01n) & FA-TWD-000045-1 (cs02n Colistin).",
+        "fileName": "ifu-ast-n443.pdf",
+        "fileSize": 674209,
+        "pageCount": 0,
+        "fileUrl": "./library/vitek2/ifu/ifu-ast-n443.pdf",
+        "bundled": true,
+        "cloudSynced": false,
+        "uploadedAt": "2026-12-08T04:33:00Z"
     }
 ];
