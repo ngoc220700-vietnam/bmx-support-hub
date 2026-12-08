@@ -40,6 +40,7 @@ export function renderAIAssistant(container, app, options = {}) {
           <p>Tự động truy xuất nội dung từ các trang PDF Manual bạn đã nạp, kho Troubleshooting và bảng CLSI / EUCAST.</p>
         </div>
         <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" id="ai-export-gemini-gem" style="color:#6D28D9; border-color:rgba(124,58,237,0.35);">${icon('sparkles', 15)} Gắn vào Gemini Pro (Gem)</button>
           <button class="btn btn-secondary btn-sm" id="ai-open-settings">${icon('settings', 15)} ${hasKey ? `Đang dùng ${aiConfig.provider === 'openai' ? 'OpenAI API' : 'Gemini API'}` : 'Cấu hình API Key'}</button>
           ${messages.length > 0 ? `<button class="btn btn-ghost btn-sm" id="ai-clear-chat">${icon('trash', 15)} Xóa hội thoại</button>` : ''}
         </div>
@@ -96,6 +97,12 @@ export function renderAIAssistant(container, app, options = {}) {
     const msgBox = container.querySelector('#ai-chat-messages');
     msgBox.scrollTop = msgBox.scrollHeight;
 
+    container.querySelector('#ai-export-gemini-gem')?.addEventListener('click', () => {
+      app.navigate('settings');
+      setTimeout(() => {
+        document.getElementById('settings-gemini-gem-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    });
     container.querySelector('#ai-open-settings').addEventListener('click', () => app.navigate('settings'));
     container.querySelector('#ai-scope-select').addEventListener('change', (e) => {
       scope = e.target.value;

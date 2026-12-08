@@ -25,6 +25,12 @@ import {
   changePassword,
   normalizeEmail
 } from '../services/auth-service.js';
+import {
+  GEMINI_GEM_INSTRUCTIONS,
+  buildGeminiKnowledgeFiles,
+  buildUnifiedGeminiMarkdown,
+  triggerTextDownload
+} from '../services/gemini-export-service.js';
 
 export async function renderSettings(container, app) {
   const aiConfig = app.state.aiConfig || { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', baseUrl: '' };
@@ -114,6 +120,37 @@ export async function renderSettings(container, app) {
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- LIÊN KẾT GEMINI PRO (GEMINI GEM & NOTEBOOKLM) -->
+    <div class="card" id="settings-gemini-gem-card" style="margin-bottom:18px; border-left:4px solid #7C3AED; background:linear-gradient(135deg, rgba(124,58,237,0.04), rgba(2,132,199,0.03));">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px; color:#6D28D9;">${icon('sparkles', 18)} Liên kết với Google Gemini Pro (Gemini Gem &amp; NotebookLM)</h3>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+            Xuất toàn bộ <strong>${app.state.troubleshooting.length}</strong> mã lỗi, <strong>${(app.state.safetyNotices || []).length}</strong> FSCA/CSN, <strong>${app.state.breakpoints.length}</strong> ngưỡng CLSI/EUCAST, <strong>${app.state.serviceLogs.length}</strong> Service Logs &amp; danh mục <strong>${app.state.manuals.length}</strong> PDF để gắn trực tiếp vào <strong>Gemini Gem / NotebookLM</strong> trên Google Drive riêng tư của bạn.
+          </div>
+        </div>
+        <span class="badge badge-info">Riêng tư 100% trên Drive</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-gem-prompt">${icon('copy', 15)} Sao chép Gem Instructions</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-export-gem-6files">${icon('download', 15)} Tải bộ 6 file chuẩn (.md) cho Gemini Gem</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-export-gem-unified">${icon('fileText', 15)} Tải 1 file tổng hợp (.md) (gọn cho iPhone/NotebookLM)</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-export-gem-instructions-file">${icon('download', 14)} Tải file Hướng dẫn Gem (.txt)</button>
+      </div>
+
+      <details style="font-size:12.5px; color:var(--text-secondary);">
+        <summary style="cursor:pointer; font-weight:700; color:var(--text-primary);">Hướng dẫn gắn vào Gemini Pro (gemini.google.com) hoặc NotebookLM trong 2 phút</summary>
+        <ol style="padding-left:18px; margin:8px 0 0; line-height:1.7;">
+          <li>Bấm <strong>Tải bộ 6 file chuẩn (.md)</strong> (hoặc <strong>Tải 1 file tổng hợp</strong>) rồi tải các file đó lên một thư mục riêng trên <strong>Google Drive</strong> của <code>${escapeHTML(OWNER_EMAIL)}</code> (VD: thư mục <code>bMX-Gemini-Knowledge</code>).</li>
+          <li>Mở <strong>gemini.google.com</strong> (trên máy tính) → chọn <strong>Khám phá Gem (Explore Gems) → Gem mới (New Gem)</strong> → đặt tên <em>"Trợ lý bioMérieux (bMX Hub)"</em>.</li>
+          <li>Bấm <strong>Sao chép Gem Instructions</strong> ở nút trên rồi dán vào ô <strong>Hướng dẫn (Instructions)</strong> của Gem.</li>
+          <li>Trong mục <strong>Kiến thức (Knowledge)</strong> → chọn <strong>Thêm tệp → Thêm từ Google Drive</strong> → chọn toàn bộ các file <code>.md</code> vừa tải lên rồi bấm <strong>Lưu (Save)</strong>. Từ giờ mở app Gemini trên iPhone hay máy tính chọn Gem này là hỏi được toàn bộ dữ liệu!</li>
+          <li><em>Mẹo nâng cao với gói Gemini Pro:</em> Bạn cũng có thể tạo 1 sổ tay trên <strong>notebooklm.google.com</strong> và nạp cả 6 file <code>.md</code> này kèm các file Service Manual PDF gốc (NotebookLM Plus hỗ trợ tới 300 nguồn).</li>
+        </ol>
+      </details>
     </div>
 
     <div class="grid-2" style="align-items:start;">
@@ -295,6 +332,36 @@ export async function renderSettings(container, app) {
       showToast(`Đã thu hồi quyền của ${target}.`, 'info');
       renderSettings(container, app);
     });
+  });
+
+  // Gemini Pro (Gemini Gem & NotebookLM) export events
+  container.querySelector('#btn-copy-gem-prompt')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard?.writeText(GEMINI_GEM_INSTRUCTIONS);
+      showToast('Đã sao chép Gem Instructions! Dán trực tiếp vào ô Hướng dẫn khi tạo Gem trên gemini.google.com.', 'success');
+    } catch {
+      triggerTextDownload('00_GEM_INSTRUCTIONS_DAN_VAO_GEMINI.txt', GEMINI_GEM_INSTRUCTIONS);
+      showToast('Đã tải tệp 00_GEM_INSTRUCTIONS_DAN_VAO_GEMINI.txt!', 'info');
+    }
+  });
+
+  container.querySelector('#btn-export-gem-instructions-file')?.addEventListener('click', () => {
+    triggerTextDownload('00_GEM_INSTRUCTIONS_DAN_VAO_GEMINI.txt', GEMINI_GEM_INSTRUCTIONS);
+    showToast('Đã tải file câu lệnh Gem Instructions (.txt)!', 'success');
+  });
+
+  container.querySelector('#btn-export-gem-unified')?.addEventListener('click', () => {
+    const unified = buildUnifiedGeminiMarkdown(app.state);
+    triggerTextDownload(unified.fileName, unified.content);
+    showToast(`Đã xuất file tổng hợp ${unified.fileName} cho Gemini Pro / NotebookLM!`, 'success');
+  });
+
+  container.querySelector('#btn-export-gem-6files')?.addEventListener('click', () => {
+    const files = buildGeminiKnowledgeFiles(app.state);
+    files.forEach((f, idx) => {
+      setTimeout(() => triggerTextDownload(f.fileName, f.content), idx * 280);
+    });
+    showToast(`Đang tải lần lượt ${files.length} file Tri thức chuẩn (.md) cho Gemini Gem!`, 'success');
   });
 
   // AI provider switch
