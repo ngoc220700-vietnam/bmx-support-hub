@@ -327,11 +327,20 @@ export async function initializeDatabase() {
     if (n443) await putItem(STORES.MANUALS, n443);
     await setSetting('vitek2_ifu_ast_n443_v1', true);
   }
-  // 15. Nạp bộ 27 nhóm mã lỗi & quy trình chẩn đoán chính thức riêng cho Model VITEK COMPACT PRO (062903-03, Tables 22–30, EVOTerm, SHCB Fuse, CSN 2026-1456-0, IOLAN SDS1, RSBR/BitLocker)
+  // 15. Nạp bộ 36 mục mã lỗi & quy trình chẩn đoán chính thức riêng cho Model VITEK COMPACT PRO (062903-03, Tables 22–30, EVOTerm, SHCB Fuse, CSN 2026-1456-0, IOLAN SDS1, RSBR/BitLocker)
   const syncedV2ProCodes = await getSetting('vitek_compact_pro_error_codes_v1', false);
   if (!syncedV2ProCodes) {
     await putMany(STORES.TROUBLESHOOTING, VITEK_COMPACT_PRO_ERROR_CODES);
     await setSetting('vitek_compact_pro_error_codes_v1', true);
+  }
+  // 16. Nạp bổ sung CSN 2026-1315-0 (BMX.2.016821 — CLSI M100-Ed36 2026 Breakpoint Changes & AES Configuration trên VITEK 2 / COMPACT PRO) kèm PDF 29 trang
+  const syncedCsn1315 = await getSetting('csn_2026_1315_v1', false);
+  if (!syncedCsn1315) {
+    const csn1315Notice = BUNDLED_SAFETY_NOTICES.find((n) => n.id === 'sn-csn-2026-1315');
+    const csn1315Manual = BUNDLED_LIBRARY_MANUALS.find((m) => m.id === 'lib-csn-2026-1315');
+    if (csn1315Notice) await putItem(STORES.SAFETY_NOTICES, csn1315Notice);
+    if (csn1315Manual) await putItem(STORES.MANUALS, csn1315Manual);
+    await setSetting('csn_2026_1315_v1', true);
   }
 }
 

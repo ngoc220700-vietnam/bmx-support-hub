@@ -2385,5 +2385,23 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "bundled": true,
         "cloudSynced": false,
         "uploadedAt": "2026-12-08T04:33:00Z"
+    },
+    {
+        "id": "lib-csn-2026-1315",
+        "title": "CSN 2026-1315-0 — Áp dụng thay đổi Breakpoint CLSI M100-Ed36 (2026) trên VITEK® 2 / COMPACT PRO (BMX.2.016821)",
+        "productId": "vitek2",
+        "modelIds": ["v2-compact", "v2-compact-pro", "v2-shared"],
+        "alsoForProducts": [],
+        "category": "tech_bulletin",
+        "version": "CSN 2026-1315-0 | BMX.2.016821 (2026-05)",
+        "year": "2026",
+        "notes": "Phụ lục 1 (Bảng 1–3: sxt01n Streptococcus β-hemolytic Skin/Soft tissue; an03n/gm02n/tm02n Acinetobacter sẵn sàng cấu hình; an01n/gm01n/tm01n ngừng đánh giá), Phụ lục 2 (Hướng dẫn cấu hình Custom Parameter Set & Breakpoints trong AES), Phụ lục 3 (Cấu hình chi tiết sxt01n & XÓA site Other).",
+        "fileName": "csn-2026-1315-0-clsi-2026-vitek2-breakpoints.pdf",
+        "fileSize": 1585630,
+        "pageCount": 29,
+        "fileUrl": "./library/vitek2/csn-2026-1315-0-clsi-2026-vitek2-breakpoints.pdf",
+        "bundled": true,
+        "cloudSynced": false,
+        "uploadedAt": "2026-12-10T06:41:00Z"
     }
 ];

@@ -47,6 +47,56 @@ export const BUNDLED_SAFETY_NOTICES = [
     updatedAt: '2026-12-03T10:40:00Z'
   },
   {
+    id: 'sn-csn-2026-1315',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1315-0',
+    secondaryRef: 'Ref.: BMX.2.016821 | CLSI M100-Ed36 (2026) | Global CLSI-Based',
+    productId: 'vitek2',
+    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
+    title: 'VITEK® 2 / COMPACT PRO — Áp dụng thay đổi Breakpoint CLSI M100-Ed36 (2026) & Hướng dẫn cấu hình AES (Amikacin/Gentamicin/Tobramycin trên Acinetobacter & TMP-SMX trên Streptococcus β-tan huyết)',
+    issueDate: '2026-05-01',
+    dueDate: '',
+    milestones: 'Phát hành 05/2026 | Bảng 2 (an03n/gm02n/tm02n) áp dụng ngay | Bảng 1 (sxt01n) bioMérieux đánh giá trong năm 2026 (cần tự thẩm định nếu áp dụng sớm)',
+    status: 'active',
+    severity: 'warning',
+    summary:
+      'Thông báo dành cho các phòng xét nghiệm sử dụng bộ tham số AES nguồn Global CLSI-Based trên VITEK® 2, VITEK® 2 COMPACT & VITEK® COMPACT PRO về các thay đổi điểm gãy trong CLSI M100-Ed36 (2026):\n' +
+      '• Bảng 2 — Sẵn sàng triển khai NGAY trong AES (đã được bioMérieux đánh giá theo ISO 20776-2:2021): Acinetobacter với Amikacin (an03n: ≤8 S | 16 I | ≥32 R), Gentamicin (gm02n: ≤2 S | 4 I | ≥8 R), Tobramycin (tm02n: ≤2 S | 4 I | ≥8 R).\n' +
+      '• Bảng 1 — Cần TỰ THẨM ĐỊNH TẠI CHỖ (On-site Validation) & ký Phiếu xác nhận (Acknowledgement Form) trước khi áp dụng sớm: Trimethoprim/Sulfamethoxazole (sxt01n, thẻ ST) trên Streptococcus nhóm β-tan huyết (vị trí Skin, soft tissue): định dạng VITEK 2 ≤10 S | 20 I | ≥40 R (CLSI: ≤0.5 S | 1 I | ≥2 R). bioMérieux sẽ đánh giá hiệu năng trong năm 2026.\n' +
+      '• Bảng 3 — KHÔNG được bioMérieux đánh giá (phiên bản sắp ngừng lưu hành): Amikacin (an01n), Gentamicin (gm01n), Tobramycin (tm01n) trên thẻ GN.',
+    clinicalImpact:
+      '• Áp dụng đúng CLSI M100-Ed36 (2026) cho Acinetobacter (nhóm Aminoglycosides trên an03n/gm02n/tm02n) mà không cần thẩm định bổ sung; mọi giới hạn hiệu năng hiện tại vẫn giữ nguyên.\n' +
+      '• Đối với TMP-SMX (sxt01n) trên Streptococcus β-hemolytic group: chỉ áp dụng cho bệnh phẩm Da & mô mềm (Skin, soft tissue) — BẮT BUỘC xóa breakpoint tại Infection Site "Other" để tránh phiên giải sai vị trí nhiễm trùng; phải ký Acknowledgement Form & thực hiện On-site Validation nếu áp dụng trước khi bioMérieux hoàn tất đánh giá.\n' +
+      '• Lưu ý khi mở khóa tùy chỉnh AES: hệ thống sẽ tự động đăng xuất toàn bộ người dùng từ xa (remote users) và tạm dừng expertization/phiên giải trong suốt thời gian thao tác.',
+    requiredActions: [
+      'Xác nhận phòng xét nghiệm có đang dùng bộ tham số nguồn Global CLSI-Based hay không và đã có Custom Parameter Set trong AES Configuration chưa (chỉ tùy chỉnh được trên Custom Parameter Set — Phụ lục 2, tr. 6–14).',
+      'Với Bảng 2 (Sẵn sàng áp dụng ngay): chỉnh sửa breakpoint trong AES cho Acinetobacter trên thẻ GN gồm Amikacin (an03n: ≤8 S / 16 I / ≥32 R), Gentamicin (gm02n: ≤2 S / 4 I / ≥8 R) và Tobramycin (tm02n: ≤2 S / 4 I / ≥8 R).',
+      'Với Bảng 1 (sxt01n trên thẻ ST — Streptococcus β-hemolytic group): nếu áp dụng sớm, cung cấp tài liệu hướng dẫn On-site Validation & thu hồi Acknowledgement Form đã ký trước khi cấu hình AES theo Phụ lục 3 (tr. 29).',
+      'Phụ lục 3 (tr. 29) — Cấu hình bắt buộc cho sxt01n: Thêm breakpoint cho Organism = Streptococcus β-hemolytic group | Antibiotic = Trimethoprim/Sulfamethoxazole | Card Class = Streptococcal Susceptibility | Infection Site = Skin, soft tissue | Version = sxt01n với ngưỡng ≤10 S / 20 I / ≥40 R, SAU ĐÓ XÓA (DELETE) dòng breakpoint ở Infection Site = "Other".',
+      'Sau khi lưu tùy chỉnh AES, vào biểu tượng Print → xuất và lưu "AES User Changes Report" (Phụ lục 2, tr. 27–28) để phục vụ hồ sơ kiểm định chất lượng.'
+    ],
+    bioartRule:
+      '• CẤU HÌNH AES (Phụ lục 2 & 3 — BMX.2.016821):\n' +
+      '  1) Vào VITEK 2 Systems → AES Configuration → mở khóa (biểu tượng ổ khóa) → nếu chưa có Custom Parameter Set thì chọn bộ nguồn (VD: CLSI+Natural Resistance / Global CLSI-Based) → bấm NEW tạo Custom Parameter Set → chọn Breakpoints → bấm NEW tạo Custom MIC Interpretation Guideline.\n' +
+      '  2) Bảng 2 (Acinetobacter — thẻ GN, áp dụng ngay): sửa an03n (≤8 S / 16 I / ≥32 R), gm02n (≤2 S / 4 I / ≥8 R), tm02n (≤2 S / 4 I / ≥8 R).\n' +
+      '  3) Bảng 1 & Phụ lục 3 (Streptococcus β-hemolytic group — thẻ ST / AST-ST02, sau khi thẩm định tại chỗ): thêm dòng Infection Site = "Skin, soft tissue" cho phiên bản sxt01n (≤10 S / 20 I / ≥40 R, Comment: CLSI 2026) → BẮT BUỘC XÓA dòng Infection Site = "Other".\n' +
+      '  4) Quy tắc chung AES (tr. 24): khi tạo mới breakpoint cho Infection Site riêng (như Meningitis), phải tạo mức "Other" trước rồi mới tạo site cụ thể.\n' +
+      '  5) In lưu báo cáo "AES User Changes Report" (tr. 27–28).',
+    affectedItems: [
+      { ref: 'sxt01n (ST / AST-ST02)', name: 'Trimethoprim/Sulfamethoxazole — Streptococcus β-hemolytic (Skin, soft tissue)', detail: 'Bảng 1 (Cần tự thẩm định): VITEK 2 ≤10 S / 20 I / ≥40 R (CLSI ≤0.5 / 1 / ≥2) + XÓA site Other' },
+      { ref: 'an03n (GN)', name: 'Amikacin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤8 S | 16 I | ≥32 R' },
+      { ref: 'gm02n (GN)', name: 'Gentamicin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤2 S | 4 I | ≥8 R' },
+      { ref: 'tm02n (GN)', name: 'Tobramycin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤2 S | 4 I | ≥8 R' },
+      { ref: 'an01n / gm01n / tm01n (GN)', name: 'Amikacin / Gentamicin / Tobramycin (Phiên bản cũ)', detail: 'Bảng 3: Sắp ngừng lưu hành — KHÔNG được bioMérieux đánh giá' }
+    ],
+    attachments: [
+      { manualId: 'lib-csn-2026-1315', name: 'CSN 2026-1315-0 - Use of CLSI 2026 Breakpoint Changes with VITEK 2 (BMX.2.016821).pdf', pageCount: 29 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-10T06:41:00Z'
+  },
+  {
     id: 'sn-csn-2026-1213',
     type: 'CSN',
     refNumber: 'CSN 2026-1213-1',
