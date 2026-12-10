@@ -4,6 +4,7 @@
 import { SEED_TROUBLESHOOTING } from '../data/seed-troubleshooting.js';
 import { BTA3D_ERROR_CODES } from '../data/bta3d-error-codes.js';
 import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
+import { VITEK_COMPACT_PRO_ERROR_CODES } from '../data/vitek-compact-pro-error-codes.js';
 import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
 import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
 import { VIDAS_KUBE_ERROR_CODES } from '../data/vidas-kube-error-codes.js';
@@ -325,6 +326,12 @@ export async function initializeDatabase() {
     const n443 = BUNDLED_LIBRARY_MANUALS.find((m) => m.id === 'lib-v2-ifu-ast-n443');
     if (n443) await putItem(STORES.MANUALS, n443);
     await setSetting('vitek2_ifu_ast_n443_v1', true);
+  }
+  // 15. Nạp bộ 27 nhóm mã lỗi & quy trình chẩn đoán chính thức riêng cho Model VITEK COMPACT PRO (062903-03, Tables 22–30, EVOTerm, SHCB Fuse, CSN 2026-1456-0, IOLAN SDS1, RSBR/BitLocker)
+  const syncedV2ProCodes = await getSetting('vitek_compact_pro_error_codes_v1', false);
+  if (!syncedV2ProCodes) {
+    await putMany(STORES.TROUBLESHOOTING, VITEK_COMPACT_PRO_ERROR_CODES);
+    await setSetting('vitek_compact_pro_error_codes_v1', true);
   }
 }
 

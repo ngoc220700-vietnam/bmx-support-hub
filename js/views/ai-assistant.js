@@ -175,7 +175,7 @@ export function renderAIAssistant(container, app, options = {}) {
     container.querySelectorAll('.citation-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const type = chip.dataset.ctype;
-        if (type === 'manual_page') {
+        if (type === 'manual_page' || type === 'manual_doc') {
           const m = app.state.manuals.find((x) => x.id === chip.dataset.manualId);
           if (m) openPdfViewer(m, Number(chip.dataset.page) || 1);
           else showToast('Không tìm thấy tài liệu PDF trong thư viện.', 'error');
@@ -206,7 +206,7 @@ function renderChatBubble(msg) {
         <div class="chat-citations">
           ${citations.slice(0, 6).map((c) => `
             <button class="citation-chip" data-ctype="${c.type}" data-manual-id="${c.manualId || ''}" data-page="${c.page || 1}" data-product-id="${c.productId || ''}">
-              ${icon(c.type === 'manual_page' ? 'book' : c.type === 'troubleshooting' ? 'wrench' : 'microscope', 13)}
+              ${icon(c.type === 'manual_page' || c.type === 'manual_doc' ? 'book' : c.type === 'troubleshooting' ? 'wrench' : c.type === 'safety_notice' ? 'alert' : 'microscope', 13)}
               <span>${escapeHTML(c.title)}</span>
             </button>
           `).join('')}

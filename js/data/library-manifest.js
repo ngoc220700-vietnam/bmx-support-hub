@@ -4,9 +4,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-um-inst",
         "title":  "VITEK 2 Compact Instrument User Manual (2025-08)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "Rev 04 (040436-04)",
         "year":  "2025",
@@ -23,9 +21,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-um-sw10",
         "title":  "VITEK 2 Systems Software User Manual (v10.0)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "v10.0",
         "year":  "2023",
@@ -42,9 +38,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-um-web10",
         "title":  "VITEK 2 Systems Web Software User Manual (v10.0)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "v10.0 (045555-03)",
         "year":  "2023",
@@ -61,9 +55,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-um-upd904",
         "title":  "VITEK 2 Update Instructions Supplement (v9.04)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "v9.04 (060762-01)",
         "year":  "2022",
@@ -80,9 +72,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-sm",
         "title":  "VITEK 2 Systems — Service Documentation",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "Service Doc",
         "year":  "2024",
@@ -99,9 +89,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-qg",
         "title":  "Quick Guide VITEK 2 Compact",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "V2C",
         "year":  "2024",
@@ -118,9 +106,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-verif-vn",
         "title":  "Quy trình xác nhận phương pháp máy ID \u0026 AST VITEK 2",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "2023",
         "year":  "2023",
@@ -137,9 +123,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-verif-en",
         "title":  "Verification Guide — VITEK 2",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "EN",
         "year":  "2023",
@@ -156,9 +140,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-gn",
         "title":  "IFU Thẻ định danh VITEK 2 GN (Gram âm)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "ID GN",
         "year":  "2025",
@@ -175,9 +157,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-gp",
         "title":  "IFU Thẻ định danh VITEK 2 GP (Gram dương)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "ID GP",
         "year":  "2025",
@@ -194,9 +174,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-gn67",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-GN67",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-GN67",
         "year":  "2025",
@@ -213,9 +191,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-gp67",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-GP67",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-GP67",
         "year":  "2025",
@@ -232,9 +208,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-n415",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-N415",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-N415 (423934)",
         "year":  "2025",
@@ -251,9 +225,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-n428",
         "title":  "Package Insert / IFU Thẻ VITEK 2 AST-N428",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-N428 (424320)",
         "year":  "2025",
@@ -270,9 +242,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-n438",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-N438",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-N438",
         "year":  "2025",
@@ -289,9 +259,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-n439",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-N439",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-N439 (424501)",
         "year":  "2025",
@@ -308,9 +276,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-st03",
         "title":  "IFU Thẻ kháng sinh đồ VITEK 2 AST-ST03 (Streptococcus)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-ST03",
         "year":  "2025",
@@ -327,9 +293,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-v2-ifu-ast-ys08",
         "title":  "IFU Thẻ kháng nấm đồ VITEK 2 AST-YS08 (Yeast)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "reagent_ifu",
         "version":  "AST-YS08",
         "year":  "2025",
@@ -346,9 +310,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-um-b50",
         "title":  "BACT/ALERT 3D User Manual (B.50)",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "B.50 (514818-1EN1)",
         "year":  "2015",
@@ -365,9 +327,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-um-dualt",
         "title":  "BACT/ALERT 3D DualT User Manual (B.50)",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "DualT B.50 (514820)",
         "year":  "2015",
@@ -384,9 +344,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-um-auth",
         "title":  "BACT/ALERT 3D Bottle Authentication Supplement (B.50)",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "514956-1EN1",
         "year":  "2016",
@@ -403,9 +361,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-sm-60",
         "title":  "BACT/ALERT 3D 60 Service Manual",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "452501-2EN1 (INFO 3146)",
         "year":  "2020",
@@ -422,9 +378,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-err",
         "title":  "Bảng mã lỗi BACT/ALERT 3D (Error Code Reference)",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "Error Codes",
         "year":  "2024",
@@ -460,9 +414,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-qg-vn",
         "title":  "Hướng dẫn sử dụng nhanh máy cấy máu BACT/ALERT 3D (VN)",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "Tiếng Việt",
         "year":  "2024",
@@ -479,9 +431,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-qg-3d",
         "title":  "Quick Guide BACT/ALERT 3D",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "3D",
         "year":  "2024",
@@ -498,9 +448,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-bta-qg-3d60",
         "title":  "Quick Guide BACT/ALERT 3D 60",
         "productId":  "bactalert3d",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "3D 60",
         "year":  "2024",
@@ -574,9 +522,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-um-31",
         "title":  "BACT/ALERT VIRTUO System User Manual (Rel 3.1)",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "Rel 3.1 (050574-02)",
         "year":  "2022",
@@ -593,9 +539,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-sm-31",
         "title":  "BACT/ALERT VIRTUO Service Manual (Rel 3.1)",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "Rel 3.1 (044439-08)",
         "year":  "2023",
@@ -612,9 +556,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-sm-setup",
         "title":  "VIRTUO Setup and Configuration Guide (Rel 3.1)",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "044139-14",
         "year":  "2023",
@@ -631,9 +573,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-sm-bci",
         "title":  "VIRTUO Service Manual — BCI Connect",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "053080-04",
         "year":  "2023",
@@ -650,9 +590,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-sm-lis",
         "title":  "VIRTUO Service Manual — BCI Connect LIS Connectivity",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "053826-02",
         "year":  "2023",
@@ -669,9 +607,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-sm-upd",
         "title":  "VIRTUO Release 3.1 Update Instructions",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "061958-03",
         "year":  "2023",
@@ -688,9 +624,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-csn-dup",
         "title":  "CSN 4777-1 — VIRTUO Handling Duplicate Bottle IDs",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "CSN 4777-1",
         "year":  "2023",
@@ -726,9 +660,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vir-csn-282",
         "title":  "CSN 2023-282-D — VIRTUO Release 3.1 Update Wave 4 Launch",
         "productId":  "virtuo",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "CSN 2023-282-D",
         "year":  "2023",
@@ -745,9 +677,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-fa-brochure",
         "title":  "BIOFIRE FilmArray — Tổng quan tất cả các Panel xét nghiệm (Brochure)",
         "productId":  "filmarray",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "All Panels",
         "year":  "2024",
@@ -883,9 +813,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vd-qg-vn",
         "title":  "Hướng dẫn sử dụng nhanh máy VIDAS (VN)",
         "productId":  "vidas",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "Tiếng Việt",
         "year":  "2024",
@@ -902,9 +830,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vd-qg-en",
         "title":  "Quick Guide VIDAS",
         "productId":  "vidas",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "VIDAS",
         "year":  "2024",
@@ -921,9 +847,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vd-qg-v3",
         "title":  "Quick Guide VIDAS 3",
         "productId":  "vidas",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "VIDAS 3",
         "year":  "2024",
@@ -940,9 +864,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vd-qg-mini",
         "title":  "Quick Guide miniVIDAS",
         "productId":  "vidas",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "miniVIDAS",
         "year":  "2024",
@@ -959,9 +881,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vd-qg-pc",
         "title":  "Quick Guide VIDAS PC Software",
         "productId":  "vidas",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "quick_guide",
         "version":  "VIDAS PC",
         "year":  "2024",
@@ -978,9 +898,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-um",
         "title":  "MAESTRIA User Manual (161150-1677 C)",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "161150-1677 C",
         "year":  "2024",
@@ -997,9 +915,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-um-clarion",
         "title":  "MAESTRIA CLARION Lab Analytics User Manual",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "161150-1743-C",
         "year":  "2024",
@@ -1016,9 +932,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-um-notif",
         "title":  "MAESTRIA Notification Center User Manual",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "161150-1718-B",
         "year":  "2024",
@@ -1035,9 +949,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-um-stats",
         "title":  "MAESTRIA Stats \u0026 Reporting User Manual",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "161150-1782-A",
         "year":  "2024",
@@ -1054,9 +966,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-sm-inst",
         "title":  "MAESTRIA 5.1.7 Service Documentation — Installation \u0026 Update",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "v5.1.7 (142200-H)",
         "year":  "2024",
@@ -1073,9 +983,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-sm-conn",
         "title":  "MAESTRIA 5.1.7 Service Documentation — Connectivity (LIS \u0026 Instruments)",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "v5.1.7 (142202-D)",
         "year":  "2024",
@@ -1092,9 +1000,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-mae-sm-cfg",
         "title":  "Configuration Guide for MAESTRIA V5.1 (Application Specialists)",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "service_manual",
         "version":  "V5.1 App Spec",
         "year":  "2024",
@@ -1111,9 +1017,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-vilink-um",
         "title":  "VILINK User Manual (Remote Support \u0026 Connectivity)",
         "productId":  "maestria",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "user_manual",
         "version":  "043583-09",
         "year":  "2024",
@@ -1130,9 +1034,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-m100-2026",
         "title":  "CLSI M100 Ed36 (2026) — Performance Standards for Antimicrobial Susceptibility Testing",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "M100 Ed36",
         "year":  "2026",
@@ -1149,9 +1051,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-eucast-v16-2026",
         "title":  "EUCAST Clinical Breakpoint Tables v16.0 (2026)",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "eucast_doc",
         "version":  "v16.0",
         "year":  "2026",
@@ -1168,9 +1068,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-m45",
         "title":  "CLSI M45 Ed3 — Methods for Antimicrobial Dilution and Disk Susceptibility Testing of Infrequently Isolated Bacteria",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "M45 Ed3",
         "year":  "2018",
@@ -1187,9 +1085,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-m47",
         "title":  "CLSI M47 — Principles and Procedures for Blood Cultures",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "M47",
         "year":  "2022",
@@ -1206,9 +1102,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-m52",
         "title":  "CLSI M52 — Verification of Commercial Microbial Identification and AST Systems",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "M52 Ed1",
         "year":  "2015",
@@ -1225,9 +1119,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-hdsd-ks",
         "title":  "Hướng dẫn sử dụng kháng sinh (Tài liệu tham khảo VN)",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "VN",
         "year":  "2024",
@@ -1244,9 +1136,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-clsi-co-che-khang",
         "title":  "Kháng sinh và cơ chế kháng kháng sinh",
         "productId":  "clsi_eucast",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "clsi_doc",
         "version":  "VN",
         "year":  "2024",
@@ -1263,9 +1153,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-fsca-000064-vn",
         "title":  "[FSCA FA-TWD-000064] Thư gửi khách hàng VITEK 2 AST GN (Tiếng Việt - Bản rà soát)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "FA-TWD-000064 (VN)",
         "year":  "2026",
@@ -1282,9 +1170,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-fsca-000064-en",
         "title":  "[FSCA FA-TWD-000064] Field Action Notification (Internal English Full Doc)",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "FA-TWD-000064 (EN)",
         "year":  "2026",
@@ -1301,9 +1187,7 @@ export const BUNDLED_LIBRARY_MANUALS = [
         "id":  "lib-csn-2026-1398",
         "title":  "[CSN 2026-1398-0] Thư gửi khách hàng VITEK 2 — Cập nhật IFU 8 mã thẻ AST",
         "productId":  "vitek2",
-        "alsoForProducts":  {
-
-                            },
+        "alsoForProducts": [],
         "category":  "tech_bulletin",
         "version":  "CSN 2026-1398-0",
         "year":  "2026",

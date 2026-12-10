@@ -1,10 +1,11 @@
 // Trình đọc PDF tích hợp hỗ trợ Song ngữ (Bản gốc PDF | Bản dịch Tiếng Việt)
-// Tính năng: Zoom, Chuyển trang, Tìm kiếm trong file, Dịch trang hiện tại, Dịch toàn bộ tài liệu (lưu cache offline), Tải bản dịch .txt
+// Tính năng: Tiến trình tải PDF trực tiếp, Mở tab gốc/In (iOS/Desktop), Tự ghi nhớ trang đang đọc,
+// Zoom, Chuyển trang, Tìm kiếm trực tiếp trong mọi file PDF (kể cả 136 PDF tích hợp), Dịch song ngữ & Cache offline
 
 import { icon } from './icons.js';
 import { showToast } from './toast.js';
 import { STORES, getById, getPdfPagesByManual } from '../services/db.js';
-import { loadPdfDocumentFromBlob, renderPageToCanvas, normalizeText, escapeHTML } from '../services/pdf-service.js';
+import { loadPdfDocumentFromBlob, renderPageToCanvas, normalizeText, escapeHTML, formatFileSize } from '../services/pdf-service.js';
 import {
   translateToVietnamese,
   getCachedPageTranslation,
@@ -13,11 +14,32 @@ import {
 } from '../services/translate-service.js';
 
 let currentPdfDoc = null;
+const LAST_PAGE_KEY = 'bmx_pdf_last_page_v1';
+
+function getSavedLastPage(manualId) {
+  try {
+    const map = JSON.parse(localStorage.getItem(LAST_PAGE_KEY) || '{}');
+    const p = Number(map[manualId]);
+    return Number.isFinite(p) && p > 1 ? p : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function saveLastPage(manualId, pageNum) {
+  try {
+    const map = JSON.parse(localStorage.getItem(LAST_PAGE_KEY) || '{}');
+    map[manualId] = pageNum;
+    localStorage.setItem(LAST_PAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore quota errors
+  }
+}
 
 async function extractReadablePageText(pdfDoc, pageNum) {
   const page = await pdfDoc.getPage(pageNum);
   const content = await page.getTextContent();
-  let lines = [];
+  const lines = [];
   let currentLine = '';
   let lastY = null;
 
@@ -36,27 +58,44 @@ async function extractReadablePageText(pdfDoc, pageNum) {
   return lines.join('\n').trim();
 }
 
+async function fetchPdfBlobWithProgress(url, fallbackTotalSize, signal, onProgress) {
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const headerTotal = Number(res.headers.get('content-length')) || fallbackTotalSize || 0;
+
+  if (!res.body || !res.body.getReader) {
+    const blob = await res.blob();
+    onProgress(blob.size, blob.size);
+    return blob;
+  }
+
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  let lastReport = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    const now = performance.now();
+    if (now - lastReport > 90) {
+      lastReport = now;
+      onProgress(loaded, headerTotal);
+    }
+  }
+  onProgress(loaded, headerTotal || loaded);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
 export async function openPdfViewer(manual, initialPage = 1, options = {}) {
   const existing = document.getElementById('pdf-viewer-overlay');
   if (existing) existing.remove();
 
-  let pdfSourceBlob = null;
-  const blobRec = await getById(STORES.PDF_BLOBS, manual.id);
-  if (blobRec && blobRec.blob) {
-    pdfSourceBlob = blobRec.blob;
-  } else if (manual.fileUrl) {
-    try {
-      const res = await fetch(manual.fileUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      pdfSourceBlob = await res.blob();
-    } catch (fetchErr) {
-      showToast(`Không tải được tệp PDF từ thư viện (${fetchErr.message}).`, 'error');
-      return;
-    }
-  } else {
-    showToast('Không tìm thấy tệp PDF cục bộ cho tài liệu này. Hãy tải lên lại hoặc đồng bộ từ Cloud.', 'error');
-    return;
-  }
+  const requestedPage = Math.max(1, Number(initialPage) || 1);
+  const savedPage = requestedPage === 1 && !options.forceStartPage ? getSavedLastPage(manual.id) : 1;
+  const startPage = requestedPage > 1 ? requestedPage : savedPage;
 
   const overlay = document.createElement('div');
   overlay.id = 'pdf-viewer-overlay';
@@ -72,13 +111,13 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
           <button class="btn-icon" id="pdf-prev-btn" title="Trang trước">${icon('chevronLeft', 18)}</button>
           <div class="pdf-page-jump">
             <span>Trang</span>
-            <input type="number" id="pdf-page-input" min="1" value="${initialPage}" />
+            <input type="number" id="pdf-page-input" min="1" value="${startPage}" />
             <span id="pdf-page-total">/ ${manual.pageCount || '?'}</span>
           </div>
           <button class="btn-icon" id="pdf-next-btn" title="Trang sau">${icon('chevronRight', 18)}</button>
           <div class="pdf-divider"></div>
           <button class="btn-icon" id="pdf-zoom-out" title="Thu nhỏ">${icon('zoomOut', 18)}</button>
-          <span class="pdf-zoom-label" id="pdf-zoom-label">120%</span>
+          <span class="pdf-zoom-label" id="pdf-zoom-label">115%</span>
           <button class="btn-icon" id="pdf-zoom-in" title="Phóng to">${icon('zoomIn', 18)}</button>
         </div>
         <div class="pdf-toolbar-right">
@@ -87,6 +126,9 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
             <input type="text" id="pdf-find-input" placeholder="Tìm trong file..." value="${escapeHTML(options.highlightQuery || '')}" />
             <button class="btn btn-sm btn-secondary" id="pdf-find-btn">Tìm</button>
           </div>
+          <a class="btn btn-sm btn-secondary ${manual.fileUrl ? '' : 'hidden'}" id="pdf-native-open-btn" href="${escapeHTML(manual.fileUrl || '#')}" target="_blank" rel="noopener" title="Mở bằng trình đọc gốc (Safari/Chrome) để in, chia sẻ hoặc phóng to 2 ngón">
+            ${icon('external', 14)} <span>Mở tab gốc</span>
+          </a>
           <button class="btn btn-sm btn-translate-accent" id="pdf-translate-toggle-btn" title="Dịch tài liệu sang Tiếng Việt">
             ${icon('languages', 15)} <span>Dịch Tiếng Việt</span>
           </button>
@@ -98,20 +140,35 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
         <aside class="pdf-search-drawer hidden" id="pdf-search-drawer">
           <div class="pdf-drawer-header">
             <strong id="pdf-hits-title">Kết quả trong tài liệu</strong>
-            <button class="btn-icon" id="pdf-close-drawer">${icon('x', 16)}</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-danger btn-sm hidden" id="pdf-find-stop-btn" style="padding:3px 8px; font-size:11.5px;">Dừng</button>
+              <button class="btn-icon" id="pdf-close-drawer">${icon('x', 16)}</button>
+            </div>
+          </div>
+          <div class="hidden" id="pdf-find-progress" style="padding:8px 12px; background:#0F172A; border-bottom:1px solid #334155; font-size:11.5px; color:#CBD5E1;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <span id="pdf-find-prog-text">Đang quét...</span>
+              <span id="pdf-find-prog-pct">0%</span>
+            </div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pdf-find-prog-bar" style="width:0%;"></div></div>
           </div>
           <div class="pdf-hits-list" id="pdf-hits-list"></div>
         </aside>
 
         <div class="pdf-canvas-stage" id="pdf-canvas-stage">
-          <div class="pdf-loading" id="pdf-loading">Đang mở tài liệu PDF...</div>
+          <div class="pdf-loading" id="pdf-loading">
+            <div id="pdf-loading-text">Đang mở tài liệu PDF...</div>
+            <div class="progress-bar-wrap hidden" id="pdf-dl-bar-wrap" style="width:260px; max-width:80vw; margin:10px auto 0;">
+              <div class="progress-bar-fill" id="pdf-dl-bar" style="width:0%;"></div>
+            </div>
+          </div>
           <canvas id="pdf-render-canvas"></canvas>
         </div>
 
         <aside class="pdf-translate-pane hidden" id="pdf-translate-pane">
           <div class="pdf-translate-header">
             <div>
-              <strong style="font-size:14px; display:flex; align-items:center; gap:6px;">${icon('languages', 16)} Bản dịch Tiếng Việt — Trang <span id="tr-page-num">${initialPage}</span></strong>
+              <strong style="font-size:14px; display:flex; align-items:center; gap:6px;">${icon('languages', 16)} Bản dịch Tiếng Việt — Trang <span id="tr-page-num">${startPage}</span></strong>
               <div style="font-size:11.5px; color:#94A3B8;" id="tr-engine-label">Tự động lưu cache ngoại tuyến sau khi dịch</div>
             </div>
             <button class="btn-icon" id="tr-close-pane" title="Đóng khung dịch">${icon('x', 16)}</button>
@@ -143,23 +200,37 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
 
-  let pageNum = Math.max(1, Number(initialPage) || 1);
+  let pageNum = startPage;
   let scale = window.innerWidth < 768 ? 0.85 : 1.15;
   let rendering = false;
   let pendingPage = null;
   let indexedPages = [];
+  let fullScanComplete = false;
+  let findCancelled = false;
   let translatePaneOpen = false;
   let batchCancelled = false;
   let currentTranslatedText = '';
+  let closed = false;
+  let tempBlobUrl = '';
+  const fetchAbort = new AbortController();
 
   const canvas = overlay.querySelector('#pdf-render-canvas');
   const loadingEl = overlay.querySelector('#pdf-loading');
+  const loadingTextEl = overlay.querySelector('#pdf-loading-text');
+  const dlBarWrap = overlay.querySelector('#pdf-dl-bar-wrap');
+  const dlBar = overlay.querySelector('#pdf-dl-bar');
+  const nativeOpenBtn = overlay.querySelector('#pdf-native-open-btn');
   const pageInput = overlay.querySelector('#pdf-page-input');
   const pageTotalEl = overlay.querySelector('#pdf-page-total');
   const zoomLabel = overlay.querySelector('#pdf-zoom-label');
   const drawer = overlay.querySelector('#pdf-search-drawer');
   const hitsList = overlay.querySelector('#pdf-hits-list');
   const hitsTitle = overlay.querySelector('#pdf-hits-title');
+  const findStopBtn = overlay.querySelector('#pdf-find-stop-btn');
+  const findProgBox = overlay.querySelector('#pdf-find-progress');
+  const findProgText = overlay.querySelector('#pdf-find-prog-text');
+  const findProgPct = overlay.querySelector('#pdf-find-prog-pct');
+  const findProgBar = overlay.querySelector('#pdf-find-prog-bar');
 
   const trPane = overlay.querySelector('#pdf-translate-pane');
   const trPageNumEl = overlay.querySelector('#tr-page-num');
@@ -174,7 +245,14 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
   const trBatchBar = overlay.querySelector('#tr-batch-bar');
 
   const cleanup = () => {
+    closed = true;
     batchCancelled = true;
+    findCancelled = true;
+    fetchAbort.abort();
+    if (tempBlobUrl) {
+      URL.revokeObjectURL(tempBlobUrl);
+      tempBlobUrl = '';
+    }
     if (currentPdfDoc) {
       currentPdfDoc.destroy().catch(() => {});
       currentPdfDoc = null;
@@ -229,7 +307,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
   };
 
   const renderPage = async (num) => {
-    if (!currentPdfDoc) return;
+    if (!currentPdfDoc || closed) return;
     if (rendering) {
       pendingPage = num;
       return;
@@ -239,6 +317,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     pageInput.value = pageNum;
     zoomLabel.textContent = `${Math.round(scale * 100)}%`;
     loadingEl.classList.add('hidden');
+    saveLastPage(manual.id, pageNum);
 
     try {
       await renderPageToCanvas(currentPdfDoc, pageNum, canvas, scale, 0);
@@ -246,7 +325,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
         loadTranslationForCurrentPage(false);
       }
     } catch (err) {
-      showToast(`Lỗi hiển thị trang ${pageNum}: ${err.message}`, 'error');
+      if (!closed) showToast(`Lỗi hiển thị trang ${pageNum}: ${err.message}`, 'error');
     } finally {
       rendering = false;
       if (pendingPage !== null) {
@@ -277,7 +356,13 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     renderPage(pageNum);
   });
   pageInput.addEventListener('change', () => renderPage(Number(pageInput.value) || 1));
-  overlay.querySelector('#pdf-close-drawer').addEventListener('click', () => drawer.classList.add('hidden'));
+  overlay.querySelector('#pdf-close-drawer').addEventListener('click', () => {
+    findCancelled = true;
+    drawer.classList.add('hidden');
+  });
+  findStopBtn.addEventListener('click', () => {
+    findCancelled = true;
+  });
 
   // Toggle translation split pane
   const openTranslatePaneAndRun = async (autoTranslateIfMissing = true) => {
@@ -324,43 +409,49 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     trBatchBox.classList.remove('hidden');
 
     let translatedCount = 0;
-    try {
-      for (let p = 1; p <= total; p++) {
-        if (batchCancelled) break;
-        const pct = Math.round(((p - 1) / total) * 100);
-        trBatchText.textContent = `Đang dịch trang ${p}/${total}...`;
-        trBatchPct.textContent = `${pct}%`;
-        trBatchBar.style.width = `${pct}%`;
+    for (let p = 1; p <= total; p++) {
+      if (batchCancelled) break;
+      const pct = Math.round((p / total) * 100);
+      trBatchText.textContent = `Đang xử lý trang ${p}/${total}...`;
+      trBatchPct.textContent = `${pct}%`;
+      trBatchBar.style.width = `${pct}%`;
 
-        const cached = await getCachedPageTranslation(manual.id, p);
-        if (!cached || !cached.text) {
-          const raw = await extractReadablePageText(currentPdfDoc, p);
-          if (raw) {
-            const { translatedText, engine } = await translateToVietnamese(raw);
-            await saveCachedPageTranslation(manual.id, p, translatedText, engine);
-            translatedCount++;
+      const existingCache = await getCachedPageTranslation(manual.id, p);
+      if (existingCache && existingCache.text) {
+        if (p === pageNum) {
+          currentTranslatedText = existingCache.text;
+          trContentBox.innerHTML = `<div class="tr-text-body">${escapeHTML(existingCache.text)}</div>`;
+        }
+        continue;
+      }
+
+      try {
+        const raw = await extractReadablePageText(currentPdfDoc, p);
+        if (raw) {
+          const { translatedText, engine } = await translateToVietnamese(raw);
+          await saveCachedPageTranslation(manual.id, p, translatedText, engine);
+          translatedCount++;
+          if (p === pageNum) {
+            currentTranslatedText = translatedText;
+            trEngineEl.textContent = `Nguồn dịch: ${engine} • Đã lưu cache`;
+            trContentBox.innerHTML = `<div class="tr-text-body">${escapeHTML(translatedText)}</div>`;
           }
         }
-        if (p === pageNum) {
-          await loadTranslationForCurrentPage(false);
-        }
+      } catch (err) {
+        showToast(`Tạm dừng ở trang ${p}: ${err.message}`, 'error');
+        break;
       }
-      trBatchBar.style.width = '100%';
-      trBatchPct.textContent = '100%';
-      trBatchText.textContent = batchCancelled
-        ? `Đã dừng (đã dịch thêm ${translatedCount} trang).`
-        : `Hoàn tất dịch toàn bộ tài liệu (${total} trang)!`;
-      showToast(
-        batchCancelled ? 'Đã tạm dừng dịch toàn bộ tài liệu.' : `Đã dịch xong và lưu cache toàn bộ ${total} trang!`,
-        'success'
-      );
-      await loadTranslationForCurrentPage(false);
-    } catch (err) {
-      showToast(`Dừng dịch do lỗi: ${err.message}`, 'error', 5000);
-    } finally {
-      trAllBtn.disabled = false;
-      trPageBtn.disabled = false;
-      trStopBtn.classList.add('hidden');
+      await new Promise((r) => setTimeout(r, 180));
+    }
+
+    trAllBtn.disabled = false;
+    trPageBtn.disabled = false;
+    trStopBtn.classList.add('hidden');
+    trBatchBox.classList.add('hidden');
+    if (batchCancelled) {
+      showToast(`Đã dừng dịch. Đã lưu ${translatedCount} trang mới dịch vào cache.`, 'info');
+    } else {
+      showToast(`Hoàn tất! Đã dịch và lưu offline toàn bộ tài liệu (${total} trang).`, 'success');
     }
   });
 
@@ -370,7 +461,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
 
   overlay.querySelector('#tr-copy-btn').addEventListener('click', () => {
     if (!currentTranslatedText) {
-      showToast('Chưa có bản dịch ở trang này để sao chép.', 'info');
+      showToast('Chưa có bản dịch ở trang hiện tại để sao chép.', 'info');
       return;
     }
     navigator.clipboard?.writeText(currentTranslatedText);
@@ -406,39 +497,92 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     });
   }
 
+  const buildHitButton = (page, text, normQ) => {
+    const idx = normalizeText(text).indexOf(normQ);
+    const start = Math.max(0, idx - 50);
+    const snippet = text.slice(start, start + 140);
+    const btn = document.createElement('button');
+    btn.className = 'pdf-hit-item';
+    btn.dataset.page = String(page);
+    btn.innerHTML = `<span class="badge badge-info">Trang ${page}</span><p>${escapeHTML(snippet)}...</p>`;
+    btn.addEventListener('click', () => renderPage(page));
+    return btn;
+  };
+
+  // Tìm kiếm trực tiếp trong mọi file PDF (ưu tiên chỉ mục sẵn; nếu là 136 PDF tích hợp sẽ tự quét trực tiếp từng trang!)
   const runFind = async () => {
     const q = overlay.querySelector('#pdf-find-input').value.trim();
-    if (!q) return;
-    if (indexedPages.length === 0) {
-      indexedPages = await getPdfPagesByManual(manual.id);
-    }
+    if (!q || !currentPdfDoc) return;
     const normQ = normalizeText(q);
-    const hits = indexedPages
-      .filter((p) => p.text && normalizeText(p.text).includes(normQ))
-      .sort((a, b) => a.page - b.page);
-
+    findCancelled = false;
     drawer.classList.remove('hidden');
-    hitsTitle.textContent = `Tìm thấy ${hits.length} trang`;
-    if (hits.length === 0) {
-      hitsList.innerHTML = `<div class="empty-mini">Không tìm thấy "${escapeHTML(q)}" trong chỉ mục văn bản của file này.</div>`;
+    hitsList.innerHTML = '';
+
+    if (indexedPages.length === 0) {
+      const dbPages = await getPdfPagesByManual(manual.id);
+      if (dbPages && dbPages.length > 0) {
+        indexedPages = dbPages.sort((a, b) => a.page - b.page);
+        fullScanComplete = true;
+      }
+    }
+
+    // Nếu đã có đủ chỉ mục trong bộ nhớ / IndexedDB -> lọc tức thì
+    if (fullScanComplete && indexedPages.length > 0) {
+      const hits = indexedPages.filter((p) => p.text && normalizeText(p.text).includes(normQ));
+      hitsTitle.textContent = `Tìm thấy ${hits.length} trang`;
+      if (hits.length === 0) {
+        hitsList.innerHTML = `<div class="empty-mini">Không tìm thấy "${escapeHTML(q)}" trong tài liệu này.</div>`;
+        return;
+      }
+      hits.forEach((h) => hitsList.appendChild(buildHitButton(h.page, h.text, normQ)));
       return;
     }
-    hitsList.innerHTML = hits
-      .map((h) => {
-        const idx = normalizeText(h.text).indexOf(normQ);
-        const start = Math.max(0, idx - 50);
-        const snippet = h.text.slice(start, start + 140);
-        return `
-          <button class="pdf-hit-item" data-page="${h.page}">
-            <span class="badge badge-info">Trang ${h.page}</span>
-            <p>${escapeHTML(snippet)}...</p>
-          </button>
-        `;
-      })
-      .join('');
-    hitsList.querySelectorAll('.pdf-hit-item').forEach((btn) => {
-      btn.addEventListener('click', () => renderPage(Number(btn.dataset.page)));
-    });
+
+    // Quét trực tiếp từng trang trên file PDF đang mở (hoạt động cho cả 136 PDF tích hợp sẵn!)
+    const total = currentPdfDoc.numPages;
+    const byPage = new Map(indexedPages.map((p) => [p.page, p.text]));
+    let foundCount = 0;
+
+    findStopBtn.classList.remove('hidden');
+    findProgBox.classList.remove('hidden');
+    hitsTitle.textContent = `Đang tìm... (0 trang khớp)`;
+
+    for (let p = 1; p <= total; p++) {
+      if (findCancelled || closed) break;
+      let txt = byPage.get(p);
+      if (txt === undefined) {
+        try {
+          txt = await extractReadablePageText(currentPdfDoc, p);
+        } catch {
+          txt = '';
+        }
+        byPage.set(p, txt);
+        indexedPages.push({ page: p, text: txt });
+      }
+      if (txt && normalizeText(txt).includes(normQ)) {
+        foundCount++;
+        hitsTitle.textContent = `Tìm thấy ${foundCount} trang`;
+        hitsList.appendChild(buildHitButton(p, txt, normQ));
+      }
+      if (p % 4 === 0 || p === total) {
+        const pct = Math.round((p / total) * 100);
+        findProgText.textContent = `Đang quét trang ${p}/${total}...`;
+        findProgPct.textContent = `${pct}%`;
+        findProgBar.style.width = `${pct}%`;
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    if (!findCancelled && !closed) {
+      indexedPages.sort((a, b) => a.page - b.page);
+      fullScanComplete = true;
+    }
+    findStopBtn.classList.add('hidden');
+    findProgBox.classList.add('hidden');
+    hitsTitle.textContent = findCancelled ? `Đã dừng (${foundCount} trang khớp)` : `Tìm thấy ${foundCount} trang`;
+    if (foundCount === 0) {
+      hitsList.innerHTML = `<div class="empty-mini">Không tìm thấy "${escapeHTML(q)}" trong ${findCancelled ? 'các trang đã quét' : 'tài liệu này'}.</div>`;
+    }
   };
 
   overlay.querySelector('#pdf-find-btn').addEventListener('click', runFind);
@@ -446,11 +590,47 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     if (e.key === 'Enter') runFind();
   });
 
+  // Tải tệp PDF (IndexedDB hoặc fetch có hiển thị % tiến trình)
+  let pdfSourceBlob = null;
   try {
+    const blobRec = await getById(STORES.PDF_BLOBS, manual.id);
+    if (blobRec && blobRec.blob) {
+      pdfSourceBlob = blobRec.blob;
+      tempBlobUrl = URL.createObjectURL(pdfSourceBlob);
+      nativeOpenBtn.href = tempBlobUrl;
+      nativeOpenBtn.classList.remove('hidden');
+    } else if (manual.fileUrl) {
+      dlBarWrap.classList.remove('hidden');
+      loadingTextEl.textContent = `Đang tải PDF${manual.fileSize ? ` (${formatFileSize(manual.fileSize)})` : ''}...`;
+      pdfSourceBlob = await fetchPdfBlobWithProgress(
+        manual.fileUrl,
+        manual.fileSize || 0,
+        fetchAbort.signal,
+        (loaded, total) => {
+          if (closed) return;
+          if (total > 0) {
+            const pct = Math.min(100, Math.round((loaded / total) * 100));
+            loadingTextEl.textContent = `Đang tải PDF... ${formatFileSize(loaded)} / ${formatFileSize(total)} (${pct}%)`;
+            dlBar.style.width = `${pct}%`;
+          } else {
+            loadingTextEl.textContent = `Đang tải PDF... ${formatFileSize(loaded)}`;
+          }
+        }
+      );
+      dlBarWrap.classList.add('hidden');
+      loadingTextEl.textContent = 'Đang dựng trang PDF...';
+    } else {
+      throw new Error('Không tìm thấy tệp PDF cục bộ cho tài liệu này.');
+    }
+
+    if (closed) return;
     currentPdfDoc = await loadPdfDocumentFromBlob(pdfSourceBlob);
     pageTotalEl.textContent = `/ ${currentPdfDoc.numPages}`;
     pageInput.max = currentPdfDoc.numPages;
     await renderPage(pageNum);
+    if (savedPage > 1 && requestedPage === 1) {
+      showToast(`Tiếp tục đọc từ Trang ${pageNum} (đã tự động lưu)`, 'info', 2600);
+    }
     if (options.highlightQuery) {
       runFind();
     }
@@ -458,6 +638,9 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
       openTranslatePaneAndRun(true);
     }
   } catch (err) {
-    loadingEl.textContent = `Không thể hiển thị PDF: ${err.message}`;
+    if (closed || err?.name === 'AbortError') return;
+    dlBarWrap.classList.add('hidden');
+    loadingTextEl.textContent = `Không thể hiển thị PDF: ${err.message}`;
+    showToast(`Không tải được tệp PDF (${err.message}).`, 'error');
   }
 }

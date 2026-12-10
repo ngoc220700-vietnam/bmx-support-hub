@@ -114,7 +114,9 @@ export function renderTroubleshooting(container, app, options = {}) {
       activeProduct === 'bactalert3d'
         ? 'Lỗi Thiết bị & Trạng thái (1 – 820)'
         : activeProduct === 'vitek2'
-        ? 'Lỗi Thiết bị & Phần cứng (Code 2 – 276)'
+        ? (modelFilter === 'v2-compact-pro'
+            ? 'Phần cứng, Bo mạch & Cơ khí (1–5011)'
+            : 'Lỗi Thiết bị & Phần cứng (Compact / PRO)')
         : activeProduct === 'virtuo'
         ? 'Lỗi Thiết bị & Robot'
         : activeProduct === 'filmarray'
@@ -153,6 +155,8 @@ export function renderTroubleshooting(container, app, options = {}) {
         ? 'Supervision (AS001–AS304) & Phần mềm'
         : activeProduct === 'maestria'
         ? 'Nâng cấp, ActiveMQ, Notification & Bảo mật'
+        : activeProduct === 'vitek2'
+        ? 'Firmware, EVOTerm, IOLAN LIS & RSBR'
         : 'Lỗi Phần mềm & Kết nối';
 
     container.innerHTML = `

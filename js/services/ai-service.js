@@ -3,7 +3,7 @@
 // - Gửi ngữ cảnh tới Gemini API hoặc OpenAI-Compatible API (hoặc trả về kết quả tra cứu cục bộ nếu chưa có API Key)
 
 import { normalizeText } from './pdf-service.js';
-import { PRODUCT_MAP } from '../data/products.js';
+import { PRODUCT_MAP, getModelMeta, inferItemModelIds } from '../data/products.js';
 
 const STOP_WORDS = new Set([
   'la', 'gi', 'cua', 'cho', 'va', 'cac', 'nhung', 'voi', 'trong', 'khi', 'thi', 'bi',
@@ -69,6 +69,35 @@ export function retrieveContext(query, state, scope = 'all') {
     }
     pageHits.sort((a, b) => b.score - a.score);
     citations.push(...pageHits.slice(0, 6));
+  }
+
+  // 1.5. Tìm trong danh mục 136 tài liệu Manual / Service Manual / IFU PDF tích hợp (metadata: tên, mã thẻ, phiên bản, Model, ghi chú)
+  if (state.manuals && state.manuals.length > 0) {
+    const docHits = [];
+    for (const m of state.manuals) {
+      if (scope === 'clsi_eucast') {
+        if (m.productId !== 'clsi_eucast' && m.category !== 'clsi_doc' && m.category !== 'eucast_doc') continue;
+      } else if (!allowProduct(m.productId) && !(Array.isArray(m.alsoForProducts) && m.alsoForProducts.includes(scope))) {
+        continue;
+      }
+      const modText = inferItemModelIds(m).map((mid) => getModelMeta(m.productId, mid)?.name || '').join(' ');
+      const blob = `${m.title} ${m.version || ''} ${m.year || ''} ${m.notes || ''} ${m.fileName || ''} ${m.category || ''} ${modText}`;
+      const s = scoreText(blob, keywords, fullNorm);
+      if (s > 0) {
+        const prod = m.productId === 'clsi_eucast' ? 'CLSI / EUCAST' : (PRODUCT_MAP[m.productId]?.shortName || m.productId);
+        docHits.push({
+          type: 'manual_doc',
+          score: s + 1,
+          manualId: m.id,
+          page: 1,
+          productId: m.productId,
+          title: `[PDF] ${m.title}`,
+          content: `Thiết bị: ${prod}${modText ? ` (${modText})` : ''} | Phân loại: ${m.category} | Phiên bản: ${m.version || 'N/A'} (${m.year || ''})\nGhi chú: ${m.notes || 'Tài liệu chính hãng tích hợp sẵn — bấm thẻ nguồn bên dưới để mở đọc hoặc dịch tiếng Việt trực tiếp.'}`
+        });
+      }
+    }
+    docHits.sort((a, b) => b.score - a.score);
+    citations.push(...docHits.slice(0, 4));
   }
 
   // 2. Tìm trong Kho Troubleshooting
