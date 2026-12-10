@@ -551,6 +551,10 @@ function renderCaseDetail(item, manuals) {
   const linkedManual = item.manualId ? manuals.find((m) => m.id === item.manualId) : null;
   const btaUm = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-bta-um-b50') : null;
   const btaSm = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-bta-sm-60') : null;
+  const btaPm = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-gcs-bta3d-pm-514692') : null;
+  const btaPulley = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-gcs-bta-dn24-005') : null;
+  const v2cSm2026 = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-gcs-v2c-sm-049293') : null;
+  const v2ProSm = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-gcs-v2pro-sm-062903') : null;
   const v2Sm = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-v2-sm') : null;
   const v2Sw = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-v2-um-sw10') : null;
   const virSm = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-sm-31') : null;
@@ -558,6 +562,8 @@ function renderCaseDetail(item, manuals) {
   const virCsnDup = item.productId === 'virtuo' && ['12', '19', '78', '99'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vir-csn-dup') : null;
   const virCsnTs = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-csn-tsform') : null;
   const faEn = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
+  const faTorchFsm = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-gcs-fa-torch-sm') : null;
+  const faTs238 = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-gcs-fa-ts-238') : null;
   const vkUmVi = item.productId === 'vidas' && item.manualId !== 'lib-vk-um-vi' ? manuals.find((m) => m.id === 'lib-vk-um-vi') : null;
   const vkSmInst = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-inst' ? manuals.find((m) => m.id === 'lib-vk-sm-inst') : null;
   const vkSmSw = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-sw' && (item.errorGroup === 'software' || ['C100', 'C101', 'C102', 'C105', 'C106', 'C107', 'C108', 'C109', 'C110', 'C111', 'C116', 'C200', 'C201'].includes(String(item.code))) ? manuals.find((m) => m.id === 'lib-vk-sm-sw') : null;
@@ -574,6 +580,8 @@ function renderCaseDetail(item, manuals) {
   const maeConn = item.productId === 'maestria' && item.manualId !== 'lib-mae-sm-conn' && item.connPage > 0 ? manuals.find((m) => m.id === 'lib-mae-sm-conn') : null;
   const maeInst = item.productId === 'maestria' && item.manualId !== 'lib-mae-sm-inst' && item.instPage > 0 ? manuals.find((m) => m.id === 'lib-mae-sm-inst') : null;
   const maeUm = item.productId === 'maestria' && item.manualId !== 'lib-mae-um' ? manuals.find((m) => m.id === 'lib-mae-um') : null;
+  const maeVault = item.productId === 'maestria' ? manuals.find((m) => m.id === 'lib-gcs-mae-vault-csn') : null;
+  const maeLisRev11 = item.productId === 'maestria' ? manuals.find((m) => m.id === 'lib-gcs-mae-lis-rev11') : null;
 
   const itemModelBadges = inferItemModelIds(item)
     .map((mid) => getModelMeta(item.productId, mid))
@@ -667,6 +675,26 @@ function renderCaseDetail(item, manuals) {
               ${icon('wrench', 14)} Mở Service Manual 3D 60
             </button>
           ` : ''}
+          ${btaPm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${btaPm.id}" data-page="1">
+              ${icon('wrench', 14)} Mở BTA 3D PM (514692-6EN1)
+            </button>
+          ` : ''}
+          ${btaPulley ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${btaPulley.id}" data-page="1">
+              ${icon('fileText', 14)} Mở DN24-005 Pulley
+            </button>
+          ` : ''}
+          ${v2cSm2026 ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${v2cSm2026.id}" data-page="1">
+              ${icon('wrench', 14)} Mở VITEK 2 Compact SM (049293-03)
+            </button>
+          ` : ''}
+          ${v2ProSm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${v2ProSm.id}" data-page="1">
+              ${icon('wrench', 14)} Mở VITEK COMPACT PRO SM (062903-03)
+            </button>
+          ` : ''}
           ${v2Sm ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${v2Sm.id}" data-page="1">
               ${icon('wrench', 14)} Mở VITEK 2 Service Doc
@@ -700,6 +728,16 @@ function renderCaseDetail(item, manuals) {
           ${faEn ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faEn.id}" data-page="${item.enManualPage || 73}">
               ${icon('fileText', 14)} Mở FilmArray Torch Manual EN (Trang ${item.enManualPage || 73})
+            </button>
+          ` : ''}
+          ${faTorchFsm ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faTorchFsm.id}" data-page="1">
+              ${icon('wrench', 14)} Mở Torch Field SM (069765 R05 A)
+            </button>
+          ` : ''}
+          ${faTs238 ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faTs238.id}" data-page="1">
+              ${icon('alert', 14)} Mở CSN 2023-238-1 Failure Handling
             </button>
           ` : ''}
           ${vkUmVi ? `
@@ -780,6 +818,16 @@ function renderCaseDetail(item, manuals) {
           ${maeUm ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeUm.id}" data-page="185">
               ${icon('book', 14)} Mở MAESTRIA User Manual (Trang 185)
+            </button>
+          ` : ''}
+          ${maeVault ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeVault.id}" data-page="1">
+              ${icon('wrench', 14)} Mở Vault Repair Tool (CSN 2026-1405-0)
+            </button>
+          ` : ''}
+          ${maeLisRev11 ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${maeLisRev11.id}" data-page="1">
+              ${icon('fileText', 14)} Mở LIS Connectivity Rev 11
             </button>
           ` : ''}
         </div>

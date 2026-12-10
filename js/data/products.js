@@ -237,7 +237,9 @@ export function inferItemModelIds(item) {
 
   if (pid === 'bactalert3d') {
     const is60 = text.includes('3d 60') || text.includes('3d-60') || text.includes('3d60');
-    const isShared = item.category === 'reagent_ifu' || text.includes('error-codes') || text.includes('false-negative') || text.includes('bottle-auth') || text.includes('bcid2') || String(item.id || '').startsWith('bta-');
+    const isErrorCode = Boolean(item.errorGroup) || String(item.id || '').startsWith('bta-') || String(item.id || '').startsWith('bta3d-');
+    if (isErrorCode) return ['bta-3d', 'bta-3d-60'];
+    const isShared = item.category === 'reagent_ifu' || text.includes('error-codes') || text.includes('false-negative') || text.includes('bottle-auth') || text.includes('bcid2');
     if (is60) return ['bta-3d-60'];
     if (isShared) return ['bta-3d-shared'];
     return ['bta-3d'];

@@ -1,6 +1,6 @@
 // Nhật ký ca xử lý / Service Log theo khách hàng, số Serial & thiết bị
 
-import { PRODUCTS, PRODUCT_MAP } from '../data/products.js';
+import { PRODUCTS, PRODUCT_MAP, getProductModels, getModelMeta } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
 import { STORES, putItem, deleteItem, generateId } from '../services/db.js';
@@ -19,18 +19,26 @@ const JOB_TYPES = [
 export function renderServiceLogs(container, app) {
   let query = '';
   let prodFilter = 'all';
+  let modelFilter = 'all';
   let statusFilter = 'all';
 
   const draw = () => {
     const logs = app.state.serviceLogs || [];
     const normQ = normalizeText(query.trim());
+    const prodModels = prodFilter !== 'all' ? getProductModels(prodFilter).filter((m) => !m.isShared) : [];
+    if (modelFilter !== 'all' && !prodModels.some((m) => m.id === modelFilter)) {
+      modelFilter = 'all';
+    }
 
-    const filtered = logs
+    const byProdLogs = logs.filter((l) => prodFilter === 'all' || l.productId === prodFilter);
+
+    const filtered = byProdLogs
       .filter((l) => {
-        if (prodFilter !== 'all' && l.productId !== prodFilter) return false;
+        if (modelFilter !== 'all' && l.modelId !== modelFilter) return false;
         if (statusFilter !== 'all' && l.status !== statusFilter) return false;
         if (!normQ) return true;
-        return normalizeText(`${l.customer} ${l.serialNumber} ${l.summary} ${l.details} ${l.partsUsed} ${l.jobType}`).includes(normQ);
+        const modName = getModelMeta(l.productId, l.modelId)?.name || '';
+        return normalizeText(`${l.customer} ${modName} ${l.serialNumber} ${l.summary} ${l.details} ${l.partsUsed} ${l.jobType}`).includes(normQ);
       })
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
 
@@ -63,6 +71,17 @@ export function renderServiceLogs(container, app) {
         </select>
       </div>
 
+      ${prodFilter !== 'all' && prodModels.length > 1 ? `
+        <div class="model-filter-bar" id="log-model-bar">
+          <span class="model-filter-label">Model (${escapeHTML(PRODUCT_MAP[prodFilter]?.shortName || prodFilter)}):</span>
+          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Tất cả (${byProdLogs.length})</button>
+          ${prodModels.map((mod) => {
+            const cnt = byProdLogs.filter((l) => l.modelId === mod.id).length;
+            return `<button type="button" class="model-pill ${modelFilter === mod.id ? 'active' : ''}" data-mid="${mod.id}">${escapeHTML(mod.shortName)} (${cnt})</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
       ${filtered.length === 0
         ? `<div class="card empty-state">
             ${icon('clipboard', 36)}
@@ -88,7 +107,14 @@ export function renderServiceLogs(container, app) {
 
     container.querySelector('#log-prod-filter').addEventListener('change', (e) => {
       prodFilter = e.target.value;
+      modelFilter = 'all';
       draw();
+    });
+    container.querySelectorAll('#log-model-bar .model-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modelFilter = btn.dataset.mid;
+        draw();
+      });
     });
     container.querySelector('#log-status-filter').addEventListener('change', (e) => {
       statusFilter = e.target.value;
@@ -111,7 +137,8 @@ export function renderServiceLogs(container, app) {
         const l = app.state.serviceLogs.find((x) => x.id === btn.dataset.id);
         if (!l) return;
         const prod = PRODUCT_MAP[l.productId]?.name || l.productId;
-        const txt = `BÁO CÁO XỬ LÝ KỸ THUẬT\nNgày: ${l.date}\nKhách hàng: ${l.customer}\nThiết bị: ${prod} | S/N: ${l.serialNumber || 'N/A'}\nLoại việc: ${l.jobType}\nSự cố: ${l.summary}\nChi tiết thao tác: ${l.details}\nLinh kiện: ${l.partsUsed || 'Không'}\nThời lượng: ${l.durationHours || 0} giờ`;
+        const modName = getModelMeta(l.productId, l.modelId)?.name || '';
+        const txt = `BÁO CÁO XỬ LÝ KỸ THUẬT\nNgày: ${l.date}\nKhách hàng: ${l.customer}\nThiết bị: ${prod}${modName ? ` (${modName})` : ''} | S/N: ${l.serialNumber || 'N/A'}\nLoại việc: ${l.jobType}\nSự cố: ${l.summary}\nChi tiết thao tác: ${l.details}\nLinh kiện: ${l.partsUsed || 'Không'}\nThời lượng: ${l.durationHours || 0} giờ`;
         navigator.clipboard?.writeText(txt);
         showToast('Đã sao chép mẫu báo cáo Service Report!', 'success');
       });
@@ -140,6 +167,7 @@ export function renderServiceLogs(container, app) {
 
 function renderLogCard(log) {
   const prod = PRODUCT_MAP[log.productId] || { shortName: log.productId, accent: '#0B3D91', bgTint: 'var(--brand-soft)' };
+  const mod = getModelMeta(log.productId, log.modelId);
   const statusMap = {
     resolved: '<span class="badge badge-success">Đã hoàn thành</span>',
     waiting_parts: '<span class="badge badge-warning">Chờ linh kiện</span>',
@@ -153,6 +181,7 @@ function renderLogCard(log) {
           <div class="ts-meta">
             <span class="badge badge-neutral mono">${escapeHTML(log.date)}</span>
             <span class="badge" style="background:${prod.bgTint}; color:${prod.accent};">${escapeHTML(prod.shortName)}</span>
+            ${mod ? `<span class="badge badge-neutral" style="border-color:${mod.accent || 'var(--border-strong)'}50; color:${mod.accent || 'var(--text-secondary)'};">${escapeHTML(mod.shortName)}</span>` : ''}
             ${log.serialNumber ? `<span class="code-chip">S/N: ${escapeHTML(log.serialNumber)}</span>` : ''}
             <span class="badge badge-neutral">${escapeHTML(log.jobType)}</span>
             ${statusMap[log.status] || ''}
@@ -188,9 +217,13 @@ function openLogModal(app, existing, onSaved) {
       </div>
       <div class="form-group">
         <label>Thiết bị bioMérieux *</label>
-        <select class="select" name="productId">
+        <select class="select" name="productId" id="log-prod-sel">
           ${PRODUCTS.map((p) => `<option value="${p.id}" ${existing?.productId === p.id ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
         </select>
+      </div>
+      <div class="form-group" id="log-model-wrap">
+        <label>Model cụ thể (nếu có)</label>
+        <select class="select" name="modelId" id="log-model-sel"></select>
       </div>
       <div class="form-group">
         <label>Bệnh viện / Phòng xét nghiệm *</label>
@@ -242,6 +275,24 @@ function openLogModal(app, existing, onSaved) {
     size: 'lg',
     bodyHTML,
     onMount: (root, close) => {
+      const prodSel = root.querySelector('#log-prod-sel');
+      const modelWrap = root.querySelector('#log-model-wrap');
+      const modelSel = root.querySelector('#log-model-sel');
+      const syncModels = (keepExisting = false) => {
+        const models = getProductModels(prodSel.value).filter((m) => !m.isShared);
+        if (models.length <= 1) {
+          modelWrap.classList.add('hidden');
+          modelSel.innerHTML = '<option value="">—</option>';
+          return;
+        }
+        modelWrap.classList.remove('hidden');
+        const curVal = keepExisting ? (existing?.modelId || '') : '';
+        modelSel.innerHTML = `<option value="">Chung / Chưa chọn Model</option>` +
+          models.map((m) => `<option value="${m.id}" ${curVal === m.id ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('');
+      };
+      syncModels(true);
+      prodSel.addEventListener('change', () => syncModels(false));
+
       root.querySelector('#log-cancel').addEventListener('click', close);
       root.querySelector('#log-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -250,6 +301,7 @@ function openLogModal(app, existing, onSaved) {
           id: existing?.id || generateId('log'),
           date: String(fd.get('date')),
           productId: String(fd.get('productId')),
+          modelId: String(fd.get('modelId') || '').trim() || undefined,
           customer: String(fd.get('customer') || '').trim(),
           serialNumber: String(fd.get('serialNumber') || '').trim(),
           jobType: String(fd.get('jobType')),

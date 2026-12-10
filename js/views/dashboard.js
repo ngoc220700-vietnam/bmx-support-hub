@@ -4,10 +4,27 @@ import { PRODUCTS, PRODUCT_MAP, itemMatchesModel } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { escapeHTML } from '../services/pdf-service.js';
 
+function formatNoticeChip(n) {
+  const type = String(n.type || '').trim();
+  const ref = String(n.refNumber || '').trim();
+  if (!type) return ref;
+  if (ref.toUpperCase().startsWith(type.toUpperCase())) return ref;
+  return `${type} ${ref}`;
+}
+
 export function renderDashboard(container, app) {
   const { troubleshooting, safetyNotices = [], manuals, serviceLogs, breakpoints, pdfPages } = app.state;
   const openLogs = serviceLogs.filter((l) => l.status !== 'resolved');
-  const activeNotices = safetyNotices.filter((n) => n.status !== 'closed');
+  const activeNotices = safetyNotices
+    .filter((n) => n.status !== 'closed')
+    .sort((a, b) => {
+      const pA = a.type === 'FSCA' ? 0 : a.severity === 'critical' ? 1 : 2;
+      const pB = b.type === 'FSCA' ? 0 : b.severity === 'critical' ? 1 : 2;
+      if (pA !== pB) return pA - pB;
+      return (b.issueDate || '').localeCompare(a.issueDate || '');
+    });
+  const totalIfuCount = manuals.filter((m) => m.category === 'reagent_ifu').length;
+  const totalDocCount = manuals.length - totalIfuCount;
 
   container.innerHTML = `
     <div class="page-header">
@@ -31,7 +48,7 @@ export function renderDashboard(container, app) {
               Đang có ${activeNotices.length} thông báo an toàn FSCA / CSN cần theo dõi
             </div>
             <div style="font-size:12.8px; color:var(--text-secondary); margin-top:2px;">
-              ${activeNotices.slice(0, 2).map((n) => `<span class="badge ${n.type === 'FSCA' ? 'badge-critical' : 'badge-info'}" style="margin-right:4px;">${escapeHTML(n.type)} ${escapeHTML(n.refNumber)}</span>`).join('')}
+              ${activeNotices.slice(0, 2).map((n) => `<span class="badge ${n.type === 'FSCA' ? 'badge-critical' : n.severity === 'critical' ? 'badge-critical' : 'badge-info'}" style="margin-right:4px;">${escapeHTML(formatNoticeChip(n))}</span>`).join('')}
               <span>${escapeHTML(activeNotices[0]?.title || '')}</span>
             </div>
           </div>
@@ -52,7 +69,7 @@ export function renderDashboard(container, app) {
         <div class="stat-icon" style="background: rgba(2,132,199,0.12); color: #0284C7;">${icon('book', 22)}</div>
         <div>
           <div class="stat-value">${manuals.length}</div>
-          <div class="stat-label">Manual PDF (${pdfPages.length} trang index)</div>
+          <div class="stat-label">${totalDocCount} Manual &amp; ${totalIfuCount} IFU${pdfPages.length > 0 ? ` (${pdfPages.length} trang index)` : ''}</div>
         </div>
       </div>
       <div class="card stat-card card-interactive" data-nav="logs">

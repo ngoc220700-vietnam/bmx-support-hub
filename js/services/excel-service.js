@@ -139,18 +139,23 @@ export function exportServiceLogsToXLSX(logs, productMap) {
     in_progress: 'Đang xử lý',
     waiting_parts: 'Chờ linh kiện'
   };
-  const rows = logs.map((l) => ({
-    'Ngày xử lý': l.date,
-    'Khách hàng / Bệnh viện': l.customer,
-    'Thiết bị': productMap[l.productId]?.shortName || l.productId,
-    'Số Serial': l.serialNumber || '',
-    'Loại công việc': l.jobType,
-    'Trạng thái': statusLabels[l.status] || l.status,
-    'Tóm tắt sự cố': l.summary,
-    'Chi tiết xử lý': l.details,
-    'Linh kiện sử dụng': l.partsUsed || '',
-    'Thời lượng (giờ)': l.durationHours || 0
-  }));
+  const rows = logs.map((l) => {
+    const prodObj = productMap[l.productId];
+    const modName = (prodObj?.models || []).find((m) => m.id === l.modelId)?.shortName || '';
+    return {
+      'Ngày xử lý': l.date,
+      'Khách hàng / Bệnh viện': l.customer,
+      'Thiết bị': prodObj?.shortName || l.productId,
+      'Model': modName,
+      'Số Serial': l.serialNumber || '',
+      'Loại công việc': l.jobType,
+      'Trạng thái': statusLabels[l.status] || l.status,
+      'Tóm tắt sự cố': l.summary,
+      'Chi tiết xử lý': l.details,
+      'Linh kiện sử dụng': l.partsUsed || '',
+      'Thời lượng (giờ)': l.durationHours || 0
+    };
+  });
   const ws = window.XLSX.utils.json_to_sheet(rows);
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'ServiceLogs');

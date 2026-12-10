@@ -447,8 +447,11 @@ const app = {
           for (const sn of this.state.safetyNotices || []) {
             const refText = (sn.affectedItems || []).map((i) => `${i.ref} ${i.name} ${i.detail}`).join(' ');
             if (normalizeText(`${sn.type} ${sn.refNumber} ${sn.secondaryRef} ${sn.title} ${sn.summary} ${refText}`).includes(normQ)) {
+              const refLabel = String(sn.refNumber || '').toUpperCase().startsWith(String(sn.type || '').toUpperCase())
+                ? sn.refNumber
+                : `${sn.type} ${sn.refNumber}`;
               rows.push({
-                kind: `${sn.type} ${sn.refNumber}`,
+                kind: refLabel,
                 badge: sn.type === 'FSCA' ? 'badge-critical' : 'badge-info',
                 title: sn.title,
                 sub: `${PRODUCT_MAP[sn.productId]?.shortName || sn.productId}${sn.dueDate ? ` • Hạn: ${sn.dueDate}` : ''}`,
