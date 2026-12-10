@@ -333,14 +333,14 @@ export async function initializeDatabase() {
     await putMany(STORES.TROUBLESHOOTING, VITEK_COMPACT_PRO_ERROR_CODES);
     await setSetting('vitek_compact_pro_error_codes_v1', true);
   }
-  // 16. Nạp bổ sung CSN 2026-1315-0 (BMX.2.016821 — CLSI M100-Ed36 2026 Breakpoint Changes & AES Configuration trên VITEK 2 / COMPACT PRO) kèm PDF 29 trang
-  const syncedCsn1315 = await getSetting('csn_2026_1315_v1', false);
+  // 16. Nâng cấp CSN 2026-1315-0 với đầy đủ Customer Letter BMX.2.016821 (29 trang — Bảng 1–3 CLSI M100-Ed36 & hướng dẫn cấu hình AES) kèm cả 2 file PDF (29tr + 7tr)
+  const syncedCsn1315 = await getSetting('csn_2026_1315_bmx016821_v2', false);
   if (!syncedCsn1315) {
     const csn1315Notice = BUNDLED_SAFETY_NOTICES.find((n) => n.id === 'sn-csn-2026-1315');
     const csn1315Manual = BUNDLED_LIBRARY_MANUALS.find((m) => m.id === 'lib-csn-2026-1315');
     if (csn1315Notice) await putItem(STORES.SAFETY_NOTICES, csn1315Notice);
     if (csn1315Manual) await putItem(STORES.MANUALS, csn1315Manual);
-    await setSetting('csn_2026_1315_v1', true);
+    await setSetting('csn_2026_1315_bmx016821_v2', true);
   }
 }
 

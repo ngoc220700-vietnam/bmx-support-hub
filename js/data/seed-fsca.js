@@ -50,36 +50,36 @@ export const BUNDLED_SAFETY_NOTICES = [
     id: 'sn-csn-2026-1315',
     type: 'CSN',
     refNumber: 'CSN 2026-1315-0',
-    secondaryRef: 'Ref.: BMX.2.016821 | CLSI M100-Ed36 (2026) | Global CLSI-Based',
+    secondaryRef: 'CRM: FA-052800 | Customer Letter: BMX.2.016821 | SOP 068131 | CLSI M100-Ed36 (2026)',
     productId: 'vitek2',
     modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
-    title: 'VITEK® 2 / COMPACT PRO — Áp dụng thay đổi Breakpoint CLSI M100-Ed36 (2026) & Hướng dẫn cấu hình AES (Amikacin/Gentamicin/Tobramycin trên Acinetobacter & TMP-SMX trên Streptococcus β-tan huyết)',
-    issueDate: '2026-05-01',
-    dueDate: '',
-    milestones: 'Phát hành 05/2026 | Bảng 2 (an03n/gm02n/tm02n) áp dụng ngay | Bảng 1 (sxt01n) bioMérieux đánh giá trong năm 2026 (cần tự thẩm định nếu áp dụng sớm)',
-    status: 'active',
+    title: 'VITEK® 2 / COMPACT PRO — Áp dụng thay đổi Breakpoint CLSI M100-Ed36 (2026) & Hướng dẫn cấu hình AES (BMX.2.016821)',
+    issueDate: '2026-06-10',
+    dueDate: '2026-10-10',
+    milestones: 'Xác định KH dùng Global CLSI-Based: 10-08-2026 | Cung cấp BMX.2.016821 (29tr) + Validation Guide + Ack Form & cập nhật CRM "CLSI NYV 2026": 10-10-2026',
+    status: 'tracking',
     severity: 'warning',
     summary:
-      'Thông báo dành cho các phòng xét nghiệm sử dụng bộ tham số AES nguồn Global CLSI-Based trên VITEK® 2, VITEK® 2 COMPACT & VITEK® COMPACT PRO về các thay đổi điểm gãy trong CLSI M100-Ed36 (2026):\n' +
-      '• Bảng 2 — Sẵn sàng triển khai NGAY trong AES (đã được bioMérieux đánh giá theo ISO 20776-2:2021): Acinetobacter với Amikacin (an03n: ≤8 S | 16 I | ≥32 R), Gentamicin (gm02n: ≤2 S | 4 I | ≥8 R), Tobramycin (tm02n: ≤2 S | 4 I | ≥8 R).\n' +
-      '• Bảng 1 — Cần TỰ THẨM ĐỊNH TẠI CHỖ (On-site Validation) & ký Phiếu xác nhận (Acknowledgement Form) trước khi áp dụng sớm: Trimethoprim/Sulfamethoxazole (sxt01n, thẻ ST) trên Streptococcus nhóm β-tan huyết (vị trí Skin, soft tissue): định dạng VITEK 2 ≤10 S | 20 I | ≥40 R (CLSI: ≤0.5 S | 1 I | ≥2 R). bioMérieux sẽ đánh giá hiệu năng trong năm 2026.\n' +
+      'Hướng dẫn triển khai thay đổi điểm gãy CLSI M100-Ed36 (2026) cho các phòng xét nghiệm dùng bộ tham số nguồn Global CLSI-Based trên VITEK® 2, VITEK® 2 COMPACT & VITEK® COMPACT PRO (phần mềm ≥ v8.01, toàn cầu trừ Hoa Kỳ):\n' +
+      '• Bảng 2 — Sẵn sàng cấu hình NGAY trong AES (đã được bioMérieux đánh giá theo ISO 20776-2:2021): Acinetobacter với Amikacin (an03n: ≤8 S | 16 I | ≥32 R), Gentamicin (gm02n: ≤2 S | 4 I | ≥8 R), Tobramycin (tm02n: ≤2 S | 4 I | ≥8 R).\n' +
+      '• Bảng 1 — Cần TỰ THẨM ĐỊNH TẠI CHỖ (On-site Validation, Att.1 SOP 068131) & ký Phiếu xác nhận (Acknowledgement Form, Att.2 SOP 068131) nếu áp dụng sớm: Trimethoprim/Sulfamethoxazole (sxt01n, thẻ ST) trên Streptococcus nhóm β-tan huyết (Skin, soft tissue): VITEK 2 ≤10 S | 20 I | ≥40 R (CLSI ≤0.5 S | 1 I | ≥2 R). bioMérieux sẽ đánh giá hiệu năng trong năm 2026.\n' +
       '• Bảng 3 — KHÔNG được bioMérieux đánh giá (phiên bản sắp ngừng lưu hành): Amikacin (an01n), Gentamicin (gm01n), Tobramycin (tm01n) trên thẻ GN.',
     clinicalImpact:
-      '• Áp dụng đúng CLSI M100-Ed36 (2026) cho Acinetobacter (nhóm Aminoglycosides trên an03n/gm02n/tm02n) mà không cần thẩm định bổ sung; mọi giới hạn hiệu năng hiện tại vẫn giữ nguyên.\n' +
-      '• Đối với TMP-SMX (sxt01n) trên Streptococcus β-hemolytic group: chỉ áp dụng cho bệnh phẩm Da & mô mềm (Skin, soft tissue) — BẮT BUỘC xóa breakpoint tại Infection Site "Other" để tránh phiên giải sai vị trí nhiễm trùng; phải ký Acknowledgement Form & thực hiện On-site Validation nếu áp dụng trước khi bioMérieux hoàn tất đánh giá.\n' +
-      '• Lưu ý khi mở khóa tùy chỉnh AES: hệ thống sẽ tự động đăng xuất toàn bộ người dùng từ xa (remote users) và tạm dừng expertization/phiên giải trong suốt thời gian thao tác.',
+      '• Áp dụng ngay chuẩn CLSI M100-Ed36 (2026) cho Acinetobacter (an03n/gm02n/tm02n) không cần thẩm định bổ sung; mọi giới hạn hiệu năng hiện tại vẫn giữ nguyên.\n' +
+      '• Đối với TMP-SMX (sxt01n) trên Streptococcus β-hemolytic group: chỉ áp dụng cho bệnh phẩm Da & mô mềm (Skin, soft tissue) — BẮT BUỘC XÓA breakpoint tại Infection Site "Other" để tránh phiên giải sai vị trí nhiễm trùng; phải ký Acknowledgement Form & thực hiện On-site Validation nếu áp dụng sớm.\n' +
+      '• Lưu ý khi mở khóa tùy chỉnh AES: hệ thống sẽ tự động đăng xuất toàn bộ remote users và tạm dừng expertization/phiên giải trong suốt thời gian thao tác.',
     requiredActions: [
-      'Xác nhận phòng xét nghiệm có đang dùng bộ tham số nguồn Global CLSI-Based hay không và đã có Custom Parameter Set trong AES Configuration chưa (chỉ tùy chỉnh được trên Custom Parameter Set — Phụ lục 2, tr. 6–14).',
+      'Kiểm tra hệ thống VITEK 2 / COMPACT PRO đang chạy phần mềm ≥ v8.01, sử dụng bộ tham số nguồn Global CLSI-Based và đã có Custom Parameter Set trong AES Configuration (Phụ lục 2, tr. 6–14).',
       'Với Bảng 2 (Sẵn sàng áp dụng ngay): chỉnh sửa breakpoint trong AES cho Acinetobacter trên thẻ GN gồm Amikacin (an03n: ≤8 S / 16 I / ≥32 R), Gentamicin (gm02n: ≤2 S / 4 I / ≥8 R) và Tobramycin (tm02n: ≤2 S / 4 I / ≥8 R).',
-      'Với Bảng 1 (sxt01n trên thẻ ST — Streptococcus β-hemolytic group): nếu áp dụng sớm, cung cấp tài liệu hướng dẫn On-site Validation & thu hồi Acknowledgement Form đã ký trước khi cấu hình AES theo Phụ lục 3 (tr. 29).',
-      'Phụ lục 3 (tr. 29) — Cấu hình bắt buộc cho sxt01n: Thêm breakpoint cho Organism = Streptococcus β-hemolytic group | Antibiotic = Trimethoprim/Sulfamethoxazole | Card Class = Streptococcal Susceptibility | Infection Site = Skin, soft tissue | Version = sxt01n với ngưỡng ≤10 S / 20 I / ≥40 R, SAU ĐÓ XÓA (DELETE) dòng breakpoint ở Infection Site = "Other".',
-      'Sau khi lưu tùy chỉnh AES, vào biểu tượng Print → xuất và lưu "AES User Changes Report" (Phụ lục 2, tr. 27–28) để phục vụ hồ sơ kiểm định chất lượng.'
+      'Với Bảng 1 (sxt01n trên thẻ ST — Streptococcus β-hemolytic group): gửi Customer Letter BMX.2.016821, Validation Guide (Att.1 SOP 068131) và thu hồi Acknowledgement Form đã ký (Att.2 SOP 068131) trước khi áp dụng sớm; cập nhật CRM trường "Breakpoints Version" thành "CLSI NYV 2026".',
+      'Phụ lục 3 (tr. 29) — Cấu hình bắt buộc cho sxt01n: Thêm breakpoint cho Organism = Streptococcus β-hemolytic group | Antibiotic = Trimethoprim/Sulfamethoxazole | Card Class = Streptococcal Susceptibility | Infection Site = Skin, soft tissue | Version = sxt01n (≤10 S / 20 I / ≥40 R), SAU ĐÓ XÓA (DELETE) dòng breakpoint ở Infection Site = "Other".',
+      'Sau khi lưu tùy chỉnh AES, vào biểu tượng Print → xuất và lưu "AES User Changes Report" (Phụ lục 2, tr. 27–28) cho hồ sơ kiểm định.'
     ],
     bioartRule:
-      '• CẤU HÌNH AES (Phụ lục 2 & 3 — BMX.2.016821):\n' +
+      '• CẤU HÌNH AES (Phụ lục 2 & 3 — Customer Letter BMX.2.016821, 29 trang):\n' +
       '  1) Vào VITEK 2 Systems → AES Configuration → mở khóa (biểu tượng ổ khóa) → nếu chưa có Custom Parameter Set thì chọn bộ nguồn (VD: CLSI+Natural Resistance / Global CLSI-Based) → bấm NEW tạo Custom Parameter Set → chọn Breakpoints → bấm NEW tạo Custom MIC Interpretation Guideline.\n' +
       '  2) Bảng 2 (Acinetobacter — thẻ GN, áp dụng ngay): sửa an03n (≤8 S / 16 I / ≥32 R), gm02n (≤2 S / 4 I / ≥8 R), tm02n (≤2 S / 4 I / ≥8 R).\n' +
-      '  3) Bảng 1 & Phụ lục 3 (Streptococcus β-hemolytic group — thẻ ST / AST-ST02, sau khi thẩm định tại chỗ): thêm dòng Infection Site = "Skin, soft tissue" cho phiên bản sxt01n (≤10 S / 20 I / ≥40 R, Comment: CLSI 2026) → BẮT BUỘC XÓA dòng Infection Site = "Other".\n' +
+      '  3) Bảng 1 & Phụ lục 3 (Streptococcus β-hemolytic group — thẻ ST / AST-ST02, sau thẩm định tại chỗ): thêm dòng Infection Site = "Skin, soft tissue" cho phiên bản sxt01n (≤10 S / 20 I / ≥40 R, Comment: CLSI 2026) → BẮT BUỘC XÓA dòng Infection Site = "Other".\n' +
       '  4) Quy tắc chung AES (tr. 24): khi tạo mới breakpoint cho Infection Site riêng (như Meningitis), phải tạo mức "Other" trước rồi mới tạo site cụ thể.\n' +
       '  5) In lưu báo cáo "AES User Changes Report" (tr. 27–28).',
     affectedItems: [
@@ -87,14 +87,16 @@ export const BUNDLED_SAFETY_NOTICES = [
       { ref: 'an03n (GN)', name: 'Amikacin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤8 S | 16 I | ≥32 R' },
       { ref: 'gm02n (GN)', name: 'Gentamicin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤2 S | 4 I | ≥8 R' },
       { ref: 'tm02n (GN)', name: 'Tobramycin — Acinetobacter', detail: 'Bảng 2 (Áp dụng ngay — ISO 20776-2:2021): ≤2 S | 4 I | ≥8 R' },
-      { ref: 'an01n / gm01n / tm01n (GN)', name: 'Amikacin / Gentamicin / Tobramycin (Phiên bản cũ)', detail: 'Bảng 3: Sắp ngừng lưu hành — KHÔNG được bioMérieux đánh giá' }
+      { ref: 'an01n / gm01n / tm01n (GN)', name: 'Amikacin / Gentamicin / Tobramycin (Phiên bản cũ)', detail: 'Bảng 3: Sắp ngừng lưu hành — KHÔNG được bioMérieux đánh giá' },
+      { ref: '413642–424574 / 423465', name: 'VITEK® 2 Systems PC (≥ v8.01) & VITEK® COMPACT PRO', detail: '423465, 423465R, 423465U (CRM: CLSI NYV 2026)' }
     ],
     attachments: [
-      { manualId: 'lib-csn-2026-1315', name: 'CSN 2026-1315-0 - Use of CLSI 2026 Breakpoint Changes with VITEK 2 (BMX.2.016821).pdf', pageCount: 29 }
+      { manualId: 'lib-csn-2026-1315', name: 'Customer Letter BMX.2.016821 — CLSI 2026 Breakpoint Changes & AES Guide.pdf', pageCount: 29 },
+      { manualId: 'lib-gcs-fsca-1315', name: 'CSN 2026-1315-0 — Internal GCS Notice.pdf', pageCount: 7 }
     ],
     customerTracking: [],
     resourceUrl: 'https://gcs.biomerieux.fr/',
-    updatedAt: '2026-12-10T06:41:00Z'
+    updatedAt: '2026-12-10T06:45:00Z'
   },
   {
     id: 'sn-csn-2026-1213',
@@ -312,38 +314,6 @@ export const BUNDLED_SAFETY_NOTICES = [
     ],
     attachments: [
       { manualId: 'lib-gcs-fsca-1272', name: 'CSN 2026-1272-0 - VITEK 2 EUCAST 2026 Breakpoint Changes (NYV).pdf', pageCount: 5 }
-    ],
-    customerTracking: [],
-    resourceUrl: 'https://gcs.biomerieux.fr/',
-    updatedAt: '2026-12-06T04:55:00Z'
-  },
-  {
-    id: 'sn-csn-2026-1315',
-    type: 'CSN',
-    refNumber: 'CSN 2026-1315-0',
-    secondaryRef: 'CRM: FA-052800 | Customer Letter: BMX.2.016821 | SOP 068131',
-    productId: 'vitek2',
-    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
-    title: 'VITEK® 2 — Triển khai thay đổi điểm gãy CLSI 2026 (M100 Ed36) đang chờ bioMérieux thẩm định (Tùy chọn)',
-    issueDate: '2026-06-10',
-    dueDate: '2026-10-10',
-    milestones: 'Xác định KH có nhu cầu: 10-08-2026 | Cung cấp BMX.2.016821 + Validation Guide + Ack Form & cập nhật CRM "CLSI NYV 2026": 10-10-2026',
-    status: 'tracking',
-    severity: 'warning',
-    summary: 'Hướng dẫn triển khai tùy chọn (strictly optional) các thay đổi điểm gãy CLSI 2026 đang chờ bioMérieux đánh giá trên VITEK® 2 Compact & VITEK® COMPACT PRO (toàn cầu trừ Hoa Kỳ, yêu cầu phần mềm ≥ v8.01).',
-    clinicalImpact: 'Giúp phòng xét nghiệm theo chuẩn CLSI 2026 chủ động cấu hình sớm điểm gãy mới theo quy trình thẩm định nội bộ và ký Phiếu xác nhận chịu trách nhiệm (SOP 068131).',
-    requiredActions: [
-      'Kiểm tra hệ thống VITEK 2 đang chạy phần mềm từ v8.01 trở lên.',
-      'Gửi Customer Letter BMX.2.016821, Validation Guide (Att.1 SOP 068131) và Acknowledgement Form (Att.2 SOP 068131) cho khách hàng yêu cầu áp dụng.',
-      'Lưu Phiếu xác nhận đã ký và cập nhật trường "Breakpoints Version" trên CRM thành "CLSI NYV 2026".'
-    ],
-    bioartRule: 'Tham khảo danh sách điểm gãy CLSI 2026 và quy tắc bioART tương ứng trong Customer Letter BMX.2.016821 đính kèm CSN 2026-1315-0.',
-    affectedItems: [
-      { ref: '413642–424574', name: 'VITEK® 2 Systems PC (v8.01 → v9.04)', detail: 'Yêu cầu ≥ v8.01' },
-      { ref: '423465 / R / U', name: 'VITEK® COMPACT PRO', detail: 'Tùy chọn triển khai CLSI NYV 2026' }
-    ],
-    attachments: [
-      { manualId: 'lib-gcs-fsca-1315', name: 'CSN 2026-1315-0 - VITEK 2 CLSI 2026 Breakpoint Changes.pdf', pageCount: 7 }
     ],
     customerTracking: [],
     resourceUrl: 'https://gcs.biomerieux.fr/',
