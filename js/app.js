@@ -366,11 +366,33 @@ const app = {
     label.textContent = configured ? 'Cloud Supabase' : 'Lưu cục bộ (Offline)';
   },
 
+  syncSidebarActiveState() {
+    let activePid = 'all';
+    let activeMid = 'all';
+    if (this.currentView === 'troubleshooting') {
+      activePid = this.filters.productId || 'all';
+      activeMid = this.filters.modelId || 'all';
+    } else if (this.currentView === 'manuals') {
+      activePid = this.filters.manualProductId || 'all';
+      activeMid = this.filters.manualModelId || 'all';
+    } else if (this.currentView === 'fsca') {
+      activePid = this.filters.fscaProductId || 'all';
+      activeMid = this.filters.fscaModelId || 'all';
+    }
+    document.querySelectorAll('.sidebar-product-btn').forEach((el) => {
+      el.classList.toggle('active', activePid === el.dataset.pid && activeMid === 'all');
+    });
+    document.querySelectorAll('.sidebar-submodel-btn').forEach((el) => {
+      el.classList.toggle('active', activePid === el.dataset.pid && activeMid === el.dataset.mid);
+    });
+  },
+
   navigate(viewId, options = {}) {
     this.currentView = viewId;
     document.querySelectorAll('[data-view]').forEach((el) => {
       el.classList.toggle('active', el.dataset.view === viewId);
     });
+    this.syncSidebarActiveState();
 
     const main = document.getElementById('page-content');
     main.innerHTML = '';

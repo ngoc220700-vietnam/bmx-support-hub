@@ -63,6 +63,9 @@ export function renderTroubleshooting(container, app, options = {}) {
       app.filters.modelId = 'all';
     }
 
+    // Tự động làm sáng nút thiết bị / model đang chọn trên Sidebar bên trái
+    app.syncSidebarActiveState?.();
+
     const byProductAll = allItems.filter((item) => activeProduct === 'all' || item.productId === activeProduct);
     const byProduct = byProductAll.filter((item) => itemMatchesModel(item, modelFilter));
     const hasGroups = byProduct.some((x) => x.errorGroup === 'instrument' || x.errorGroup === 'operator' || x.errorGroup === 'software');
@@ -171,21 +174,38 @@ export function renderTroubleshooting(container, app, options = {}) {
       </div>
 
       <div class="chip-row" id="ts-product-chips">
-        <button class="chip ${activeProduct === 'all' ? 'active' : ''}" data-pid="all">Tất cả (${allItems.length})</button>
+        <button class="chip ${activeProduct === 'all' ? 'active' : ''}" data-pid="all" data-mid="all">Tất cả (${allItems.length})</button>
         ${PRODUCTS.map((p) => {
-          const cnt = allItems.filter((x) => x.productId === p.id).length;
-          return `<button class="chip ${activeProduct === p.id ? 'active' : ''}" data-pid="${p.id}">${escapeHTML(p.shortName)} (${cnt})</button>`;
+          const pItems = allItems.filter((x) => x.productId === p.id);
+          const pModels = (p.models || []).filter((m) => !m.isShared);
+          // Nếu hệ thống có >= 2 Model mang 2 bộ mã lỗi độc lập (như VITEK 2 Compact vs VITEK COMPACT PRO) -> tách hẳn thành chip riêng ngay trên thanh chọn!
+          const distinctModelCounts = pModels.map((m) => ({
+            model: m,
+            cnt: pItems.filter((item) => itemMatchesModel(item, m.id)).length
+          }));
+          const hasSplitCodeSets =
+            distinctModelCounts.filter((x) => x.cnt > 0).length >= 2 &&
+            distinctModelCounts.reduce((sum, x) => sum + x.cnt, 0) <= pItems.length;
+          if (hasSplitCodeSets) {
+            return distinctModelCounts
+              .map(({ model, cnt }) => {
+                const isActive = activeProduct === p.id && modelFilter === model.id;
+                return `<button class="chip ${isActive ? 'active' : ''}" data-pid="${p.id}" data-mid="${model.id}">${escapeHTML(model.shortName)} (${cnt})</button>`;
+              })
+              .join('');
+          }
+          return `<button class="chip ${activeProduct === p.id ? 'active' : ''}" data-pid="${p.id}" data-mid="all">${escapeHTML(p.shortName)} (${pItems.length})</button>`;
         }).join('')}
       </div>
 
       ${selectedProd && selectableModels.length > 1 ? `
         <div class="model-filter-bar" id="ts-model-bar">
-          <span class="model-filter-label">Tách theo Model (${escapeHTML(selectedProd.shortName)}):</span>
-          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Tất cả (${byProductAll.length})</button>
+          <span class="model-filter-label">Chọn Model (${escapeHTML(selectedProd.shortName)}):</span>
           ${selectableModels.map((mod) => {
             const cnt = byProductAll.filter((item) => itemMatchesModel(item, mod.id)).length;
             return `<button type="button" class="model-pill ${modelFilter === mod.id ? 'active' : ''}" data-mid="${mod.id}">${escapeHTML(mod.shortName)} (${cnt})</button>`;
           }).join('')}
+          <button type="button" class="model-pill ${modelFilter === 'all' ? 'active' : ''}" data-mid="all">Gộp tất cả (${byProductAll.length})</button>
         </div>
       ` : ''}
 
@@ -262,7 +282,7 @@ export function renderTroubleshooting(container, app, options = {}) {
                 <span class="form-hint">Bấm để xem xử lý</span>
               </div>
               <div class="ts-list-scroll">
-                ${filtered.map((item) => renderCodeRow(item, item.id === selectedId)).join('')}
+                ${filtered.map((item) => renderCodeRow(item, item.id === selectedId, modelFilter === 'all')).join('')}
               </div>
             </aside>
 
@@ -273,13 +293,13 @@ export function renderTroubleshooting(container, app, options = {}) {
       }
     `;
 
-    // Product chips
+    // Product / split-model chips
     container.querySelectorAll('#ts-product-chips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeProduct = btn.dataset.pid;
-        modelFilter = 'all';
+        modelFilter = btn.dataset.mid || 'all';
         app.filters.productId = activeProduct;
-        app.filters.modelId = 'all';
+        app.filters.modelId = modelFilter;
         groupFilter = 'all';
         selectedId = null;
         draw();
@@ -324,7 +344,15 @@ export function renderTroubleshooting(container, app, options = {}) {
     });
 
     container.querySelector('#btn-new-ts').addEventListener('click', () => {
-      openTroubleshootingForm(app, null, { defaultProductId: activeProduct !== 'all' ? activeProduct : 'bactalert3d' }, draw);
+      openTroubleshootingForm(
+        app,
+        null,
+        {
+          defaultProductId: activeProduct !== 'all' ? activeProduct : 'bactalert3d',
+          defaultModelId: modelFilter !== 'all' ? modelFilter : ''
+        },
+        draw
+      );
     });
 
     if (selectedProd) {
@@ -491,17 +519,24 @@ export function renderTroubleshooting(container, app, options = {}) {
   }
 }
 
-function renderCodeRow(item, isActive) {
+function renderCodeRow(item, isActive, showModelTag = false) {
   const sevCls = item.severity === 'critical' ? 'sev-critical' : item.severity === 'warning' ? 'sev-warning' : 'sev-info';
   const mainTitle = item.viTitle || item.title;
   const subTitle = item.enTitle || item.subsystem || '';
+  const modelMeta = showModelTag
+    ? inferItemModelIds(item)
+        .map((mid) => getModelMeta(item.productId, mid))
+        .find((m) => m && !m.isShared)
+    : null;
 
   return `
     <button type="button" class="ts-code-row ${isActive ? 'active' : ''}" data-id="${item.id}">
       <span class="ts-code-pill ${sevCls}">${escapeHTML(item.code || 'NOTE')}</span>
       <div class="ts-code-row-text">
         <div class="ts-code-row-title">${escapeHTML(mainTitle)}</div>
-        ${subTitle ? `<div class="ts-code-row-sub">${escapeHTML(subTitle)}</div>` : ''}
+        <div class="ts-code-row-sub">
+          ${modelMeta ? `<span style="display:inline-block; margin-right:5px; padding:0 5px; border-radius:4px; font-weight:700; font-size:9.5px; background:${modelMeta.accent || '#0284C7'}18; color:${modelMeta.accent || '#0284C7'}; border:1px solid ${modelMeta.accent || '#0284C7'}38;">${escapeHTML(modelMeta.shortName)}</span>` : ''}${escapeHTML(subTitle)}
+        </div>
       </div>
       <span class="ts-code-chevron">${icon('chevronRight', 15)}</span>
     </button>
@@ -557,10 +592,13 @@ function renderCaseDetail(item, manuals) {
   const btaSm = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-bta-sm-60') : null;
   const btaPm = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-gcs-bta3d-pm-514692') : null;
   const btaPulley = item.productId === 'bactalert3d' ? manuals.find((m) => m.id === 'lib-gcs-bta-dn24-005') : null;
-  const v2cSm2026 = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-gcs-v2c-sm-049293') : null;
-  const v2ProSm = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-gcs-v2pro-sm-062903') : null;
-  const v2Sm = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-v2-sm') : null;
-  const v2Sw = item.productId === 'vitek2' ? manuals.find((m) => m.id === 'lib-v2-um-sw10') : null;
+  const itemModelIds = inferItemModelIds(item);
+  const isV2ProItem = item.productId === 'vitek2' && itemModelIds.includes('v2-compact-pro') && !itemModelIds.includes('v2-compact');
+  const isV2CompactItem = item.productId === 'vitek2' && !isV2ProItem;
+  const v2cSm2026 = isV2CompactItem && item.manualId !== 'lib-gcs-v2c-sm-049293' ? manuals.find((m) => m.id === 'lib-gcs-v2c-sm-049293') : null;
+  const v2ProSm = isV2ProItem && item.manualId !== 'lib-gcs-v2pro-sm-062903' ? manuals.find((m) => m.id === 'lib-gcs-v2pro-sm-062903') : null;
+  const v2Sm = isV2CompactItem && item.manualId !== 'lib-v2-sm' ? manuals.find((m) => m.id === 'lib-v2-sm') : null;
+  const v2Sw = item.productId === 'vitek2' && item.manualId !== 'lib-v2-um-sw10' ? manuals.find((m) => m.id === 'lib-v2-um-sw10') : null;
   const virSm = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-sm-31') : null;
   const virBci = item.productId === 'virtuo' && item.errorGroup === 'software' ? manuals.find((m) => m.id === 'lib-vir-sm-bci') : null;
   const virCsnDup = item.productId === 'virtuo' && ['12', '19', '78', '99'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vir-csn-dup') : null;
@@ -844,6 +882,7 @@ export function openTroubleshootingForm(app, existing = null, prefill = {}, onSa
   const isEdit = Boolean(existing);
   const currentImages = existing?.images ? [...existing.images] : [];
   const initProduct = existing?.productId || prefill.defaultProductId || 'bactalert3d';
+  const initModelId = existing?.modelId || (Array.isArray(existing?.modelIds) ? existing.modelIds[0] : '') || prefill.defaultModelId || '';
   const manuals = app.state.manuals || [];
 
   const bodyHTML = `
@@ -853,6 +892,10 @@ export function openTroubleshootingForm(app, existing = null, prefill = {}, onSa
         <select class="select" name="productId" id="ts-f-product" required>
           ${PRODUCTS.map((p) => `<option value="${p.id}" ${p.id === initProduct ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
         </select>
+      </div>
+      <div class="form-group" id="ts-f-model-wrap">
+        <label>Model máy cụ thể</label>
+        <select class="select" name="modelId" id="ts-f-model"></select>
       </div>
       <div class="form-group">
         <label>Mã lỗi (Error Code)</label>
@@ -937,13 +980,25 @@ export function openTroubleshootingForm(app, existing = null, prefill = {}, onSa
     bodyHTML,
     onMount: (root, close) => {
       const prodSel = root.querySelector('#ts-f-product');
+      const modelWrap = root.querySelector('#ts-f-model-wrap');
+      const modelSel = root.querySelector('#ts-f-model');
       const datalist = root.querySelector('#ts-subsystem-list');
-      const updateSubsystems = () => {
+      const updateSubsystemsAndModels = (preferredModelId = '') => {
         const p = PRODUCT_MAP[prodSel.value];
         datalist.innerHTML = (p?.subsystems || []).map((s) => `<option value="${escapeHTML(s)}"></option>`).join('');
+        const models = getProductModels(prodSel.value).filter((m) => !m.isShared);
+        if (models.length > 1) {
+          modelWrap.style.display = '';
+          modelSel.innerHTML =
+            `<option value="">-- Tự nhận diện / Dùng chung --</option>` +
+            models.map((m) => `<option value="${m.id}" ${m.id === preferredModelId ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('');
+        } else {
+          modelWrap.style.display = 'none';
+          modelSel.innerHTML = `<option value=""></option>`;
+        }
       };
-      updateSubsystems();
-      prodSel.addEventListener('change', updateSubsystems);
+      updateSubsystemsAndModels(initModelId);
+      prodSel.addEventListener('change', () => updateSubsystemsAndModels(''));
 
       const previewEl = root.querySelector('#ts-img-preview');
       const renderThumbs = () => {
@@ -994,9 +1049,11 @@ export function openTroubleshootingForm(app, existing = null, prefill = {}, onSa
         const viTitle = String(fd.get('viTitle') || '').trim();
         const enTitle = String(fd.get('enTitle') || '').trim();
 
+        const selectedModelId = String(fd.get('modelId') || '').trim();
         const record = {
           id: existing?.id || generateId('ts'),
           productId: String(fd.get('productId')),
+          ...(selectedModelId ? { modelId: selectedModelId } : {}),
           code: String(fd.get('code') || '').trim(),
           viTitle,
           enTitle,

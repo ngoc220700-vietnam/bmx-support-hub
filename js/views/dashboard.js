@@ -110,8 +110,11 @@ export function renderDashboard(container, app) {
             ${(p.models || []).filter((m) => !m.isShared).length > 1 ? `
               <div class="dash-model-pills">
                 ${p.models.filter((m) => !m.isShared).map((m) => {
-                  const mCnt = mAll.filter((doc) => itemMatchesModel(doc, m.id)).length;
-                  return `<button type="button" class="dash-model-pill btn-dash-model" data-pid="${p.id}" data-mid="${m.id}" title="Mở tài liệu riêng cho ${escapeHTML(m.name)}">${escapeHTML(m.shortName)} (${mCnt})</button>`;
+                  const mDocCnt = mAll.filter((doc) => itemMatchesModel(doc, m.id)).length;
+                  const mTsCnt = troubleshooting.filter((t) => t.productId === p.id && itemMatchesModel(t, m.id)).length;
+                  const label = mTsCnt > 0 ? `${m.shortName} (${mTsCnt} lỗi · ${mDocCnt} PDF)` : `${m.shortName} (${mDocCnt} PDF)`;
+                  const targetView = mTsCnt > 0 ? 'troubleshooting' : 'manuals';
+                  return `<button type="button" class="dash-model-pill btn-dash-model" data-pid="${p.id}" data-mid="${m.id}" data-target="${targetView}" title="${mTsCnt > 0 ? `Mở bảng mã lỗi riêng của ${escapeHTML(m.name)}` : `Mở tài liệu riêng cho ${escapeHTML(m.name)}`}">${escapeHTML(label)}</button>`;
                 }).join('')}
               </div>
             ` : ''}
@@ -214,10 +217,18 @@ export function renderDashboard(container, app) {
   container.querySelectorAll('.btn-dash-model').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      app.filters.manualProductId = btn.dataset.pid;
-      app.filters.manualModelId = btn.dataset.mid;
-      app.filters.manualCategory = 'all';
-      app.navigate('manuals', { productId: btn.dataset.pid, modelId: btn.dataset.mid, category: 'all' });
+      const pid = btn.dataset.pid;
+      const mid = btn.dataset.mid;
+      if (btn.dataset.target === 'troubleshooting') {
+        app.filters.productId = pid;
+        app.filters.modelId = mid;
+        app.navigate('troubleshooting', { productId: pid, modelId: mid });
+      } else {
+        app.filters.manualProductId = pid;
+        app.filters.manualModelId = mid;
+        app.filters.manualCategory = 'all';
+        app.navigate('manuals', { productId: pid, modelId: mid, category: 'all' });
+      }
     });
   });
 
