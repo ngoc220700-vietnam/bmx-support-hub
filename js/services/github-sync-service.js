@@ -288,6 +288,9 @@ export async function pullRemoteServiceLogs(app) {
 
   const localLogs = app.state.serviceLogs || [];
   const localById = new Map(localLogs.map((l) => [l.id, l]));
+  const logFingerprint = (l) =>
+    `${String(l.date || '').trim()}|${String(l.productId || '').trim()}|${String(l.customer || '').trim().toLowerCase()}|${String(l.summary || '').trim().toLowerCase()}`;
+  const localByFp = new Map(localLogs.map((l) => [logFingerprint(l), l]));
   const localDeleted = new Set(getDeletedLogIds());
   const remoteDeleted = new Set(Array.isArray(remote.deletedIds) ? remote.deletedIds : []);
 
@@ -300,6 +303,11 @@ export async function pullRemoteServiceLogs(app) {
     if (!rLog?.id || localDeleted.has(rLog.id)) continue;
     const local = localById.get(rLog.id);
     if (!local) {
+      // Tránh nhân đôi nếu trình duyệt gốc (VD: Microsoft Edge) đã nhập ca y hệt nhưng có id ngẫu nhiên khác
+      const dupLocal = localByFp.get(logFingerprint(rLog));
+      if (dupLocal) {
+        continue;
+      }
       toUpsert.push(rLog);
       added++;
     } else {
@@ -328,10 +336,11 @@ export async function pullRemoteServiceLogs(app) {
     await app.reloadState();
   }
 
-  // Phát hiện xem máy cục bộ có ca nào mới hơn / chưa có trên GitHub hay không
+  // Phát hiện xem máy cục bộ có ca nào mới hơn / chưa có trên GitHub hay không (so cả id lẫn nội dung)
   const remoteById = new Map(remote.logs.map((l) => [l.id, l]));
+  const remoteByFp = new Map(remote.logs.map((l) => [logFingerprint(l), l]));
   const hasLocalAhead = (app.state.serviceLogs || []).some((l) => {
-    const r = remoteById.get(l.id);
+    const r = remoteById.get(l.id) || remoteByFp.get(logFingerprint(l));
     if (!r) return true;
     return String(l.updatedAt || l.createdAt || '') > String(r.updatedAt || r.createdAt || '');
   });

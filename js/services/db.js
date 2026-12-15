@@ -342,6 +342,17 @@ export async function initializeDatabase() {
     if (csn1315Manual) await putItem(STORES.MANUALS, csn1315Manual);
     await setSetting('csn_2026_1315_bmx016821_v2', true);
   }
+  // 17. Đồng bộ bổ sung 3 ca Service Logs mới (2026-12-10 & 2026-12-11: BV Miền Núi Phía Bắc Quảng Nam, BV Đà Nẵng x2) chống trùng lặp theo nội dung
+  const synced6Logs = await getSetting('service_logs_6_sync_20261215_v1', false);
+  if (!synced6Logs) {
+    const existingLogs = await getAll(STORES.SERVICE_LOGS);
+    const fp = (l) => `${String(l.date || '').trim()}|${String(l.productId || '').trim()}|${String(l.customer || '').trim().toLowerCase()}|${String(l.summary || '').trim().toLowerCase()}`;
+    const existingIds = new Set(existingLogs.map((l) => l.id));
+    const existingFps = new Set(existingLogs.map(fp));
+    const missing = SEED_SERVICE_LOGS.filter((s) => !existingIds.has(s.id) && !existingFps.has(fp(s)));
+    if (missing.length > 0) await putMany(STORES.SERVICE_LOGS, missing);
+    await setSetting('service_logs_6_sync_20261215_v1', true);
+  }
 }
 
 export async function exportAllDataJSON() {
