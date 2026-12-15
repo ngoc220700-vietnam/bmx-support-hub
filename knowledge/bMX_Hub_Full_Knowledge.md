@@ -6884,7 +6884,21 @@
 > Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
 > Địa chỉ cổng web: https://ngoc220700-vietnam.github.io/bmx-support-hub/
 
-## PHẦN 1: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — 3 CA)
+## PHẦN 1: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — 6 CA)
+
+### [2026-12-11] BV Miền Núi Phía Bắc Quảng Nam — VITEK 2 (Troubleshooting)
+- **Trạng thái:** resolved | **Thời lượng:** 1 giờ
+- **Tóm tắt sự cố:** Lỗi Card Terminated
+- **Chi tiết xử lý:** Nhờ KS hướng dẫn vệ sinh máy
+
+### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D (Troubleshooting)
+- **Trạng thái:** resolved | **Thời lượng:** 1 giờ
+- **Tóm tắt sự cố:** HD XEM THÔNG TIN CHAI
+
+### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D / Model: BACT/ALERT® 3D (120 / 240 / Select) (Troubleshooting)
+- **Trạng thái:** resolved | **Thời lượng:** 1 giờ
+- **Tóm tắt sự cố:** MÁY LỖI NGUỒN
+- **Chi tiết xử lý:** Tắt nguồn bật lại máy xài ok
 
 ### [2026-12-03] BV Sản Nhi ĐN — BACT/ALERT 3D (Troubleshooting)
 - **Trạng thái:** resolved | **Thời lượng:** 1 giờ
