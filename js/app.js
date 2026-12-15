@@ -7,6 +7,12 @@ import { icon } from './components/icons.js';
 import { openModal, showToast } from './components/toast.js';
 import { openPdfViewer } from './components/pdf-viewer.js';
 import { getActiveSession, logoutSession } from './services/auth-service.js';
+import {
+  getGitHubSyncConfig,
+  isGitHubSyncConfigured,
+  pullRemoteServiceLogs,
+  pushServiceLogsToGitHub
+} from './services/github-sync-service.js';
 import { renderAuthScreen } from './views/auth.js';
 
 import { renderDashboard } from './views/dashboard.js';
@@ -98,6 +104,22 @@ const app = {
       this._shortcutsBound = true;
     }
     this.navigate('dashboard');
+
+    // Tự động kéo Service Logs mới nhất từ GitHub Pages / GitHub API ở nền (2 chiều giữa Laptop & iPhone)
+    pullRemoteServiceLogs(this)
+      .then((res) => {
+        if (res && (res.added > 0 || res.updated > 0 || res.deleted > 0)) {
+          if (this.currentView === 'dashboard' || this.currentView === 'logs') {
+            this.navigate(this.currentView);
+          }
+          showToast(`Đã đồng bộ +${res.added} ca Service Log mới từ GitHub!`, 'info');
+        }
+        const ghCfg = getGitHubSyncConfig();
+        if (ghCfg.token && ghCfg.autoSync && ghCfg.pendingSync && navigator.onLine) {
+          pushServiceLogsToGitHub(this, { reason: 'Auto-flush pending Service Logs' }).catch(() => {});
+        }
+      })
+      .catch(() => {});
   },
 
   logout() {
@@ -361,9 +383,14 @@ const app = {
     const pill = document.getElementById('sidebar-cloud-pill');
     const label = document.getElementById('sidebar-cloud-label');
     if (!pill || !label) return;
-    const configured = Boolean(this.state.supabaseConfig?.url && this.state.supabaseConfig?.anonKey);
-    pill.classList.toggle('online', configured);
-    label.textContent = configured ? 'Cloud Supabase' : 'Lưu cục bộ (Offline)';
+    const sbConfigured = Boolean(this.state.supabaseConfig?.url && this.state.supabaseConfig?.anonKey);
+    const ghConfigured = isGitHubSyncConfigured();
+    pill.classList.toggle('online', sbConfigured || ghConfigured);
+    label.textContent = ghConfigured
+      ? 'GitHub Auto-Sync'
+      : sbConfigured
+      ? 'Cloud Supabase'
+      : 'Lưu cục bộ (Offline)';
   },
 
   syncSidebarActiveState() {
@@ -434,6 +461,17 @@ const app = {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.openCommandPalette();
+      }
+    });
+    window.addEventListener('online', () => {
+      if (!this.state.authSession) return;
+      const ghCfg = getGitHubSyncConfig();
+      if (ghCfg.token && ghCfg.autoSync && ghCfg.pendingSync) {
+        pushServiceLogsToGitHub(this, { reason: 'Auto-sync queued Service Logs (reconnected)' })
+          .then((res) => {
+            if (res?.ok) showToast(`Đã có mạng trở lại — tự động đồng bộ ${res.count} Service Logs lên GitHub Pages!`, 'success');
+          })
+          .catch(() => {});
       }
     });
   },

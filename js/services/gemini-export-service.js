@@ -15,7 +15,11 @@ Luôn tra cứu TRƯỚC TIÊN trong tệp tri thức đính kèm từ **bMX Sup
 - Phần 3: Kho mã lỗi Troubleshooting (VITEK® MS V3.3, MAESTRIA™ 5.1.7)
 - Phần 4: 26 thông báo an toàn FSCA / CSN / FCA mới nhất 2025–2026 kèm REF# và quy tắc bioART
 - Phần 5: 730 ngưỡng điểm gãy CLSI M100 Ed36 & EUCAST v16.1 (2026) + 16 quy tắc đề kháng tự nhiên / VITEK 2 AES
-- Phần 6: Nhật ký ca xử lý bệnh viện thực tế (Service Logs kèm Model) & Danh mục 136 tài liệu Manual / Service Manual / IFU PDF chính hãng
+- Phần 6: Nhật ký ca xử lý bệnh viện thực tế (Service Logs kèm Model) & Danh mục 137 tài liệu Manual / Service Manual / IFU PDF chính hãng
+
+### ĐỒNG BỘ SERVICE LOGS TRỰC TUYẾN MỚI NHẤT
+Khi người dùng hỏi về các ca **Service Logs mới nhất** hoặc các ca phát sinh gần đây chưa có trong tệp đính kèm tĩnh, hãy ưu tiên truy cập/đọc trực tiếp tệp Markdown luôn tự động cập nhật từ GitHub Pages của chủ sở hữu (nếu công cụ duyệt web khả dụng):
+- https://ngoc220700-vietnam.github.io/bmx-support-hub/knowledge/service-logs-latest.md
 
 > Lưu ý khi tạo Kỹ năng/Gem trên Gemini: đặt tên slug không dấu (VD: \`tro-ly-biomerieux-bmx-hub\`) để tránh lỗi đường dẫn tệp đính kèm trên hệ thống Gemini Skills.
 
@@ -267,11 +271,41 @@ export function buildGeminiKnowledgeFiles(state) {
       content: renderClsiEucastMarkdown(state.breakpoints, state.intrinsicRules)
     },
     {
-      fileName: '06_Service_Logs_va_Danh_Muc_136_PDF.md',
-      label: 'Service Logs thực tế & Danh mục 136 Manual/IFU PDF',
+      fileName: '06_Service_Logs_va_Danh_Muc_PDF.md',
+      label: `Service Logs thực tế & Danh mục ${(state.manuals || []).length} Manual/IFU PDF`,
       content: renderLogsAndManualsMarkdown(state.serviceLogs, state.manuals)
     }
   ];
+}
+
+export function buildServiceLogsOnlyMarkdown(serviceLogs) {
+  const sorted = [...(serviceLogs || [])].sort(
+    (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || '')
+  );
+  const lines = [
+    `# Nhật ký ca xử lý bệnh viện mới nhất (Service Logs — bMX Support Hub)`,
+    `> Tự động đồng bộ từ ứng dụng bMX Clinical & Field Support Hub — Cập nhật: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+    `> Tổng số ca: **${sorted.length}** | Nguồn live: ${LIVE_HUB_BASE_URL}knowledge/service-logs-latest.md`,
+    ''
+  ];
+
+  if (sorted.length === 0) {
+    lines.push('_Chưa có nhật ký ca xử lý nào._');
+  } else {
+    for (const log of sorted) {
+      const prod = PRODUCT_MAP[log.productId]?.name || log.productId;
+      const mod = log.modelId ? getModelMeta(log.productId, log.modelId)?.name : '';
+      lines.push(
+        `- **${log.date || 'N/A'}** | **${log.customer || 'N/A'}** | ${prod}${mod ? ` (${mod})` : ''}` +
+        `${log.serialNumber ? ` | S/N: \`${log.serialNumber}\`` : ''} | ${log.jobType || 'Troubleshooting'} | Trạng thái: ${log.status || 'resolved'} | Thời lượng: ${log.durationHours || 0}h`
+      );
+      if (log.summary) lines.push(`  - **Sự cố:** ${String(log.summary).replace(/\s+/g, ' ').trim()}`);
+      if (log.details) lines.push(`  - **Chi tiết xử lý:** ${String(log.details).replace(/\s+/g, ' ').trim()}`);
+      if (log.partsUsed) lines.push(`  - **Linh kiện thay thế:** ${String(log.partsUsed).replace(/\s+/g, ' ').trim()}`);
+    }
+  }
+  lines.push('');
+  return lines.join('\n');
 }
 
 export function buildUnifiedGeminiMarkdown(state) {

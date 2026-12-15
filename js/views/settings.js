@@ -31,10 +31,22 @@ import {
   buildUnifiedGeminiMarkdown,
   triggerTextDownload
 } from '../services/gemini-export-service.js';
+import {
+  getGitHubSyncConfig,
+  saveGitHubSyncConfig,
+  isGitHubSyncConfigured,
+  testGitHubConnection,
+  pushServiceLogsToGitHub,
+  pullRemoteServiceLogs,
+  LIVE_GEMINI_LOGS_MD_URL,
+  LIVE_GEMINI_FULL_MD_URL
+} from '../services/github-sync-service.js';
 
 export async function renderSettings(container, app) {
   const aiConfig = app.state.aiConfig || { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', baseUrl: '' };
   const sbConfig = app.state.supabaseConfig || { url: '', anonKey: '' };
+  const ghCfg = getGitHubSyncConfig();
+  const ghReady = isGitHubSyncConfigured();
   const authCfg = getAuthConfig();
   const session = app.state.authSession;
   const est = await getStorageEstimate();
@@ -118,6 +130,71 @@ export async function renderSettings(container, app) {
               <button type="button" class="btn btn-secondary btn-sm" id="btn-add-allow-email">Thêm</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TỰ ĐỘNG ĐỒNG BỘ GITHUB PAGES & GEMINI KNOWLEDGE (2 CHIỀU) -->
+    <div class="card" id="settings-github-sync-card" style="margin-bottom:18px; border-left:4px solid #059669; background:linear-gradient(135deg, rgba(5,150,105,0.05), rgba(2,132,199,0.03));">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px; color:#047857;">${icon('refresh', 18)} Tự động đồng bộ GitHub Pages &amp; Kho Tri Thức Gemini</h3>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+            Mỗi khi bạn Thêm / Sửa / Xóa <strong>Service Logs</strong> trên web (Laptop hay iPhone), hệ thống tự động đẩy <strong>1 commit duy nhất</strong> cập nhật <code>data/service-logs.json</code>, <code>js/data/seed-logs.js</code> và <code>knowledge/service-logs-latest.md</code> lên GitHub Pages, đồng thời tự kéo ca mới giữa các thiết bị.
+          </div>
+        </div>
+        <span class="badge ${ghReady ? 'badge-success' : 'badge-warning'}">
+          ${ghReady ? (ghCfg.autoSync ? 'Auto-Sync ĐANG BẬT' : 'Đã kết nối (Thủ công)') : 'Chưa dán Token trên máy này'}
+        </span>
+      </div>
+
+      <form id="gh-sync-config-form" class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>GitHub Owner / Username</label>
+          <input class="input mono" name="owner" value="${escapeHTML(ghCfg.owner)}" required />
+        </div>
+        <div class="form-group">
+          <label>Repository &amp; Branch</label>
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+            <input class="input mono" name="repo" value="${escapeHTML(ghCfg.repo)}" required />
+            <input class="input mono" name="branch" value="${escapeHTML(ghCfg.branch)}" required />
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>GitHub Personal Access Token (PAT — chỉ lưu cục bộ trên trình duyệt này, KHÔNG đưa lên code)</label>
+          <input type="password" class="input mono" name="token" autocomplete="off" placeholder="ghp_... hoặc github_pat_... (dán 1 lần duy nhất trên mỗi thiết bị)" value="${escapeHTML(ghCfg.token || '')}" />
+          <div class="form-hint">Trên máy tính hiện tại, Token đã có sẵn trong file <code>C:\Users\DELL\.bmx-hub-github.json</code> (mở bằng Notepad copy dán vào ô này 1 lần duy nhất).</div>
+        </div>
+        <div class="form-group full" style="gap:6px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+            <input type="checkbox" name="autoSync" ${ghCfg.autoSync ? 'checked' : ''} />
+            <span>Tự động đẩy lên GitHub Pages &amp; cập nhật URL Gemini ngay sau mỗi lần Thêm / Sửa / Xóa Service Log</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+            <input type="checkbox" name="syncFullKnowledge" ${ghCfg.syncFullKnowledge ? 'checked' : ''} />
+            <span>Đồng thời đẩy file tổng hợp đầy đủ <code>knowledge/bMX_Hub_Full_Knowledge.md</code> (~850 KB) mỗi lần đồng bộ</span>
+          </label>
+        </div>
+        <div class="form-group full" style="flex-direction:row; gap:8px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary btn-sm">${icon('check', 15)} Lưu &amp; Kiểm tra kết nối</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-gh-push-now">${icon('upload', 15)} Đồng bộ ngay (${app.state.serviceLogs.length} Service Logs + Full Gemini .md)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-gh-pull-settings">${icon('download', 15)} Kéo Service Logs từ GitHub về máy</button>
+        </div>
+      </form>
+
+      <div id="gh-sync-status-line" style="font-size:12.5px; color:var(--text-secondary); padding:9px 11px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border-subtle);">
+        <div>
+          <strong>Trạng thái gần nhất:</strong>
+          ${ghCfg.lastSyncedAt
+            ? `Đồng bộ lúc <strong>${escapeHTML(new Date(ghCfg.lastSyncedAt).toLocaleString('vi-VN'))}</strong> — Commit <code class="mono">${escapeHTML(ghCfg.lastCommitSha || '')}</code>`
+            : 'Chưa đồng bộ từ trình duyệt này.'}
+          ${ghCfg.lastError ? ` <span style="color:var(--danger);">• Lỗi: ${escapeHTML(ghCfg.lastError)}</span>` : ''}
+        </div>
+        <div style="margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <span><strong>URL Tri thức live cho Gemini:</strong></span>
+          <code class="mono" style="font-size:11.5px; word-break:break-all;">${escapeHTML(LIVE_GEMINI_LOGS_MD_URL)}</code>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-gemini-live-url" style="padding:2px 8px; font-size:11.5px;">${icon('copy', 12)} Copy URL</button>
+          <a href="${escapeHTML(LIVE_GEMINI_FULL_MD_URL)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="padding:2px 8px; font-size:11.5px;">Mở Full .md</a>
         </div>
       </div>
     </div>
@@ -332,6 +409,82 @@ export async function renderSettings(container, app) {
       showToast(`Đã thu hồi quyền của ${target}.`, 'info');
       renderSettings(container, app);
     });
+  });
+
+  // GitHub Auto-Sync (GitHub Pages & Gemini Knowledge) events
+  const ghStatusEl = container.querySelector('#gh-sync-status-line');
+  container.querySelector('#gh-sync-config-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const nextCfg = saveGitHubSyncConfig({
+      owner: String(fd.get('owner') || '').trim(),
+      repo: String(fd.get('repo') || '').trim(),
+      branch: String(fd.get('branch') || 'main').trim(),
+      token: String(fd.get('token') || '').trim(),
+      autoSync: Boolean(fd.get('autoSync')),
+      syncFullKnowledge: Boolean(fd.get('syncFullKnowledge'))
+    });
+    app.updateCloudPill?.();
+    if (!nextCfg.token) {
+      showToast('Đã xóa GitHub Token trên trình duyệt này.', 'info');
+      renderSettings(container, app);
+      return;
+    }
+    try {
+      const info = await testGitHubConnection(nextCfg);
+      showToast(`Kết nối GitHub thành công tới ${info.fullName}! Sẵn sàng tự động đồng bộ.`, 'success', 4500);
+      renderSettings(container, app);
+    } catch (err) {
+      showToast(err.message, 'error', 6000);
+    }
+  });
+
+  container.querySelector('#btn-gh-push-now')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Đang đồng bộ lên GitHub...';
+    try {
+      const res = await pushServiceLogsToGitHub(app, {
+        reason: `Sync ${app.state.serviceLogs.length} Service Logs & Full Gemini Knowledge`,
+        includeFullKnowledge: true
+      });
+      if (res?.ok) {
+        showToast(`Đã đẩy ${res.count} Service Logs + file Gemini lên GitHub Pages (commit ${res.sha})!`, 'success', 5000);
+        if (ghStatusEl) ghStatusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      renderSettings(container, app);
+    } catch (err) {
+      showToast(err.message, 'error', 6000);
+      btn.disabled = false;
+      btn.textContent = `Đồng bộ ngay (${app.state.serviceLogs.length} Service Logs + Full Gemini .md)`;
+    }
+  });
+
+  container.querySelector('#btn-gh-pull-settings')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Đang kéo...';
+    try {
+      const res = await pullRemoteServiceLogs(app);
+      if (res.skipped) {
+        showToast('Chưa có thay đổi mới từ GitHub.', 'info');
+      } else {
+        showToast(`Đã kéo Service Logs từ GitHub: +${res.added} mới, ${res.updated} cập nhật (Tổng ${res.total} ca).`, 'success');
+      }
+      renderSettings(container, app);
+    } catch (err) {
+      showToast(err.message, 'error');
+      btn.disabled = false;
+    }
+  });
+
+  container.querySelector('#btn-copy-gemini-live-url')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard?.writeText(LIVE_GEMINI_LOGS_MD_URL);
+      showToast('Đã sao chép URL Service Logs live cho Gemini!', 'success');
+    } catch {
+      showToast(LIVE_GEMINI_LOGS_MD_URL, 'info');
+    }
   });
 
   // Gemini Pro (Gemini Gem & NotebookLM) export events

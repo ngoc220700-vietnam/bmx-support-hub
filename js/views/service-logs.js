@@ -6,6 +6,19 @@ import { openModal, showToast } from '../components/toast.js';
 import { STORES, putItem, deleteItem, generateId } from '../services/db.js';
 import { exportServiceLogsToXLSX } from '../services/excel-service.js';
 import { escapeHTML, normalizeText } from '../services/pdf-service.js';
+import {
+  getGitHubSyncConfig,
+  isGitHubSyncConfigured,
+  pushServiceLogsToGitHub,
+  pullRemoteServiceLogs,
+  scheduleAutoSync,
+  recordDeletedLogId,
+  unrecordDeletedLogId
+} from '../services/github-sync-service.js';
+import {
+  buildUnifiedGeminiMarkdown,
+  triggerTextDownload
+} from '../services/gemini-export-service.js';
 
 const JOB_TYPES = [
   'Troubleshooting',
@@ -24,6 +37,8 @@ export function renderServiceLogs(container, app) {
 
   const draw = () => {
     const logs = app.state.serviceLogs || [];
+    const ghCfg = getGitHubSyncConfig();
+    const ghReady = isGitHubSyncConfigured();
     const normQ = normalizeText(query.trim());
     const prodModels = prodFilter !== 'all' ? getProductModels(prodFilter).filter((m) => !m.isShared) : [];
     if (modelFilter !== 'all' && !prodModels.some((m) => m.id === modelFilter)) {
@@ -51,6 +66,32 @@ export function renderServiceLogs(container, app) {
         <div class="header-actions">
           <button class="btn btn-secondary" id="btn-export-logs">${icon('download', 16)} Xuất Excel (.xlsx)</button>
           <button class="btn btn-primary" id="btn-new-log">${icon('plus', 16)} Ghi nhận ca mới</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px; padding:12px 15px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${ghReady ? '#059669' : '#D97706'}; background:var(--bg-surface);">
+        <div style="font-size:12.8px; color:var(--text-secondary); line-height:1.5;">
+          ${ghReady ? `
+            <strong style="color:var(--text-primary);">${icon('cloud', 14)} Tự động đồng bộ GitHub Pages &amp; Gemini:</strong>
+            <span class="badge ${ghCfg.autoSync ? 'badge-success' : 'badge-neutral'}" style="margin:0 4px;">${ghCfg.autoSync ? 'ĐANG BẬT' : 'Thủ công'}</span>
+            ${ghCfg.lastSyncedAt
+              ? `• Lần cuối: <strong>${escapeHTML(new Date(ghCfg.lastSyncedAt).toLocaleString('vi-VN'))}</strong> ${ghCfg.lastCommitSha ? `(<code class="mono">${escapeHTML(ghCfg.lastCommitSha)}</code>)` : ''}`
+              : '• Sẵn sàng đẩy toàn bộ Service Logs lên GitHub Pages & URL Gemini'}
+            ${ghCfg.pendingSync ? `<span class="badge badge-warning" style="margin-left:6px;">Đang chờ đồng bộ</span>` : ''}
+            ${ghCfg.lastError ? `<div style="color:var(--danger); font-size:12px; margin-top:2px;">Lỗi gần nhất: ${escapeHTML(ghCfg.lastError)}</div>` : ''}
+          ` : `
+            <strong style="color:var(--text-primary);">${icon('cloud', 14)} Chưa bật Tự động đồng bộ GitHub Pages &amp; Gemini trên trình duyệt này</strong><br/>
+            <span>Dán GitHub Token 1 lần duy nhất trong <strong>Cài đặt &amp; Cloud</strong> để mỗi khi bạn nhập/sửa ca mới sẽ tự động sao lưu lên GitHub Pages và cập nhật file cho Gemini.</span>
+          `}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:7px;">
+          ${ghReady ? `
+            <button type="button" class="btn btn-primary btn-sm" id="btn-gh-sync-now">${icon('refresh', 14)} Đồng bộ ngay (${logs.length} ca)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-gh-pull-now">${icon('download', 14)} Kéo từ GitHub</button>
+          ` : `
+            <button type="button" class="btn btn-primary btn-sm" id="btn-gh-open-settings">${icon('settings', 14)} Bật Auto-Sync (1 phút)</button>
+          `}
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-logs-dl-gemini" title="Tải file .md tổng hợp mới nhất để nạp lại vào Gemini Skill nếu cần">${icon('sparkles', 14)} Tải gói Gemini (.md)</button>
         </div>
       </div>
 
@@ -123,6 +164,55 @@ export function renderServiceLogs(container, app) {
 
     container.querySelector('#btn-new-log').addEventListener('click', () => openLogModal(app, null, draw));
 
+    container.querySelector('#btn-gh-open-settings')?.addEventListener('click', () => {
+      app.navigate('settings');
+    });
+
+    container.querySelector('#btn-gh-sync-now')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Đang đồng bộ...';
+      try {
+        const res = await pushServiceLogsToGitHub(app, {
+          reason: `Sync ${app.state.serviceLogs.length} Service Logs & Gemini Knowledge`,
+          includeFullKnowledge: true
+        });
+        if (res?.ok) {
+          showToast(`Đã đồng bộ ${res.count} Service Logs lên GitHub Pages & file Gemini (${res.sha})!`, 'success', 4500);
+        } else if (res?.queued) {
+          showToast('Đang ngoại tuyến hoặc đang bận — đã đưa vào hàng đợi tự đồng bộ.', 'info');
+        }
+      } catch (err) {
+        showToast(err.message, 'error', 6000);
+      } finally {
+        draw();
+      }
+    });
+
+    container.querySelector('#btn-gh-pull-now')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Đang kéo...';
+      try {
+        const res = await pullRemoteServiceLogs(app);
+        if (res.skipped) {
+          showToast('Chưa có thay đổi mới từ GitHub.', 'info');
+        } else {
+          showToast(`Đã đồng bộ về máy: +${res.added} mới, ${res.updated} cập nhật, -${res.deleted} xóa (Tổng ${res.total} ca).`, 'success');
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        draw();
+      }
+    });
+
+    container.querySelector('#btn-logs-dl-gemini')?.addEventListener('click', () => {
+      const unified = buildUnifiedGeminiMarkdown(app.state);
+      triggerTextDownload(unified.fileName, unified.content);
+      showToast(`Đã tải ${unified.fileName} kèm đủ ${app.state.serviceLogs.length} Service Logs cho Gemini!`, 'success');
+    });
+
     container.querySelector('#btn-export-logs').addEventListener('click', () => {
       try {
         exportServiceLogsToXLSX(filtered, PRODUCT_MAP);
@@ -154,10 +244,25 @@ export function renderServiceLogs(container, app) {
     container.querySelectorAll('.btn-del-log').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Xóa nhật ký ca xử lý này?')) return;
-        await deleteItem(STORES.SERVICE_LOGS, btn.dataset.id);
+        const delId = btn.dataset.id;
+        await deleteItem(STORES.SERVICE_LOGS, delId);
+        recordDeletedLogId(delId);
         await app.reloadState();
         showToast('Đã xóa nhật ký.', 'info');
         draw();
+        scheduleAutoSync(app, {
+          reason: `Delete Service Log ${delId}`,
+          onDone: (res) => {
+            if (res?.ok) {
+              showToast(`Đã tự động đồng bộ xóa lên GitHub Pages (${res.count} ca, ${res.sha})!`, 'success');
+              if (app.currentView === 'logs') draw();
+            }
+          },
+          onError: (err) => {
+            showToast(`Lưu cục bộ OK, nhưng lỗi tự đồng bộ GitHub: ${err.message}`, 'error', 5500);
+            if (app.currentView === 'logs') draw();
+          }
+        });
       });
     });
   };
@@ -311,12 +416,32 @@ function openLogModal(app, existing, onSaved) {
           partsUsed: String(fd.get('partsUsed') || '').trim(),
           durationHours: Number(fd.get('durationHours')) || 0,
           images: existing?.images || [],
-          createdAt: existing?.createdAt || new Date().toISOString()
+          createdAt: existing?.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         };
         await putItem(STORES.SERVICE_LOGS, rec);
+        unrecordDeletedLogId(rec.id);
         await app.reloadState();
         close();
-        showToast('Đã lưu nhật ký Service Log!', 'success');
+        const queued = scheduleAutoSync(app, {
+          reason: `${isEdit ? 'Update' : 'Add'} Service Log: ${rec.customer} (${rec.date})`,
+          onDone: (res) => {
+            if (res?.ok) {
+              showToast(`Đã tự động đồng bộ ${res.count} Service Logs lên GitHub Pages & URL Gemini (${res.sha})!`, 'success', 4500);
+              if (app.currentView === 'logs') onSaved();
+            }
+          },
+          onError: (err) => {
+            showToast(`Đã lưu trên máy, nhưng chưa đẩy được lên GitHub: ${err.message}`, 'error', 6000);
+            if (app.currentView === 'logs') onSaved();
+          }
+        });
+        showToast(
+          queued
+            ? 'Đã lưu Service Log! Đang tự động đồng bộ lên GitHub Pages & Gemini...'
+            : 'Đã lưu nhật ký Service Log!',
+          'success'
+        );
         onSaved();
       });
     }
