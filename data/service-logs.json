@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-15T04:11:10.820Z",
-  "count": 9,
+  "updatedAt": "2026-12-15T04:11:49.142Z",
+  "count": 6,
   "deletedIds": [],
   "logs": [
     {
@@ -18,22 +18,6 @@
       "images": [],
       "createdAt": "2026-12-11T08:00:00.000Z",
       "updatedAt": "2026-12-15T03:58:00.000Z"
-    },
-    {
-      "id": "log-mxiibatn-vimud",
-      "date": "2026-12-11",
-      "productId": "vitek2",
-      "customer": "BV Miền Núi Phía Bắc Quảng Nam",
-      "serialNumber": "",
-      "jobType": "Troubleshooting",
-      "status": "resolved",
-      "summary": "Lỗi Card Terminated",
-      "details": "Nhờ KS hướng dẫn vệ sinh máy",
-      "partsUsed": "",
-      "durationHours": 1,
-      "images": [],
-      "createdAt": "2026-12-11T04:49:38.699Z",
-      "updatedAt": "2026-12-11T04:49:38.699Z"
     },
     {
       "id": "log-20261210-bvdn-ttchai",
@@ -67,39 +51,6 @@
       "images": [],
       "createdAt": "2026-12-10T08:00:00.000Z",
       "updatedAt": "2026-12-15T03:58:00.000Z"
-    },
-    {
-      "id": "log-mxh0y3yd-l2i20",
-      "date": "2026-12-10",
-      "productId": "bactalert3d",
-      "customer": "BV Đà Nẵng",
-      "serialNumber": "",
-      "jobType": "Troubleshooting",
-      "status": "resolved",
-      "summary": "HD XEM THÔNG TIN CHAI",
-      "details": "",
-      "partsUsed": "",
-      "durationHours": 1,
-      "images": [],
-      "createdAt": "2026-12-10T03:55:43.621Z",
-      "updatedAt": "2026-12-10T03:55:43.621Z"
-    },
-    {
-      "id": "log-mxh0xrjx-uqv0a",
-      "date": "2026-12-10",
-      "productId": "bactalert3d",
-      "modelId": "bta-3d",
-      "customer": "BV Đà Nẵng",
-      "serialNumber": "",
-      "jobType": "Troubleshooting",
-      "status": "resolved",
-      "summary": "MÁY LỖI NGUỒN",
-      "details": "Tắt nguồn bật lại máy xài ok",
-      "partsUsed": "",
-      "durationHours": 1,
-      "images": [],
-      "createdAt": "2026-12-10T03:55:27.549Z",
-      "updatedAt": "2026-12-10T03:55:27.549Z"
     },
     {
       "id": "log-mxa2hlya-3lxt3",
