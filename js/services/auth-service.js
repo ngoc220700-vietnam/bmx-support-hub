@@ -20,10 +20,12 @@ const DEFAULT_OWNER_USER = {
   name: OWNER_NAME,
   role: 'owner',
   provider: 'password',
-  salt: 'bmx_ngoc_220700_s1',
-  passwordHash: '04634244c27d1ea19ef58fd3dd0641e13ea683fae26c8148f32822151bbb3b0b',
-  mustChangePassword: true,
-  createdAt: '2026-12-06T04:15:00Z'
+  salt: 'bmx_ngoc_220700_s2',
+  passwordHash: '1902da3c555d29ac090ba0a37246a544c8e8ce7fab87cbb743ebdfa565a12312',
+  passwordVersion: 2,
+  mustChangePassword: false,
+  createdAt: '2026-12-06T04:15:00Z',
+  updatedAt: '2026-12-15T03:04:00Z'
 };
 
 // Pure-JS SHA-256 dự phòng (dùng khi mở trên HTTP LAN không có Web Crypto subtle)
@@ -161,8 +163,19 @@ export function getUsers() {
     const raw = localStorage.getItem(STORAGE_KEYS.USERS);
     const list = raw ? JSON.parse(raw) : [];
     const users = Array.isArray(list) ? list : [];
-    if (!users.some((u) => normalizeEmail(u.email) === OWNER_EMAIL)) {
+    const ownerIdx = users.findIndex((u) => normalizeEmail(u.email) === OWNER_EMAIL);
+    if (ownerIdx < 0) {
       users.unshift({ ...DEFAULT_OWNER_USER });
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    } else if ((users[ownerIdx].passwordVersion || 1) < DEFAULT_OWNER_USER.passwordVersion) {
+      users[ownerIdx] = {
+        ...users[ownerIdx],
+        salt: DEFAULT_OWNER_USER.salt,
+        passwordHash: DEFAULT_OWNER_USER.passwordHash,
+        passwordVersion: DEFAULT_OWNER_USER.passwordVersion,
+        mustChangePassword: false,
+        updatedAt: DEFAULT_OWNER_USER.updatedAt
+      };
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     }
     return users;
@@ -330,6 +343,7 @@ export async function changePassword(email, currentPassword, newPassword) {
     ...user,
     salt: newSalt,
     passwordHash: newHash,
+    passwordVersion: Math.max(user.passwordVersion || 1, DEFAULT_OWNER_USER.passwordVersion),
     mustChangePassword: false,
     updatedAt: new Date().toISOString()
   };
