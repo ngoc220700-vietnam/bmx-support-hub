@@ -190,6 +190,41 @@ const app = {
     this.applyTheme(next);
   },
 
+  async reloadApp(triggerBtn = null) {
+    if (this._reloading) return;
+    this._reloading = true;
+    const btn = triggerBtn || document.getElementById('topbar-reload-btn');
+    if (btn) {
+      btn.classList.add('is-spinning');
+      btn.disabled = true;
+    }
+    showToast('Đang tải lại & kiểm tra bản cập nhật mới...', 'info', 2200);
+    const withTimeout = (promise, ms) =>
+      Promise.race([
+        promise.catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, ms))
+      ]);
+    try {
+      if ('serviceWorker' in navigator && navigator.onLine) {
+        await withTimeout(
+          navigator.serviceWorker.getRegistration().then(async (reg) => {
+            if (!reg) return;
+            await reg.update();
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          }),
+          1800
+        );
+      }
+      if (navigator.onLine) {
+        await withTimeout(pullRemoteServiceLogs(this), 2000);
+      }
+    } finally {
+      window.location.reload();
+    }
+  },
+
   renderShell() {
     const root = document.getElementById('app-root');
     root.innerHTML = `
@@ -259,6 +294,7 @@ const app = {
                   <span class="hide-xs topbar-user-email">${escapeHTML(this.state.authSession.email)}</span>
                 </button>
               ` : ''}
+              <button class="btn-icon" id="topbar-reload-btn" title="Tải lại trang &amp; kiểm tra bản cập nhật mới (iPhone / iPad PWA)" aria-label="Tải lại trang">${icon('refresh', 18)}</button>
               <button class="btn-icon" id="theme-toggle-btn" title="Đổi giao diện Sáng/Tối">${icon(this.state.theme === 'dark' ? 'sun' : 'moon', 18)}</button>
               <button class="btn btn-primary btn-sm" id="topbar-ai-btn">${icon('sparkles', 15)} <span class="hide-xs">Hỏi AI</span></button>
             </div>
@@ -340,6 +376,7 @@ const app = {
       });
     });
 
+    document.getElementById('topbar-reload-btn')?.addEventListener('click', (e) => this.reloadApp(e.currentTarget));
     document.getElementById('theme-toggle-btn').addEventListener('click', () => this.toggleTheme());
     document.getElementById('topbar-ai-btn').addEventListener('click', () => this.navigate('ai'));
     document.getElementById('sidebar-cloud-pill').addEventListener('click', () => {

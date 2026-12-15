@@ -1536,6 +1536,20 @@ button, input, select, textarea {
 
 .hidden { display: none !important; }
 
+@keyframes bmxSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.btn-icon.is-spinning svg {
+  animation: bmxSpin 0.8s linear infinite;
+}
+
+@media (max-width: 480px) {
+  .topbar-actions { gap: 5px; }
+  .topbar-actions .btn-icon { width: 34px; height: 34px; }
+}
+
 /* ==================== MOBILE BOTTOM NAV & RESPONSIVE ==================== */
 .mobile-bottom-nav {
   display: none;
