@@ -38,6 +38,10 @@ import {
   testGitHubConnection,
   pushServiceLogsToGitHub,
   pullRemoteServiceLogs,
+  syncBidirectionalNow,
+  exportSyncPairingCode,
+  buildSyncMagicUrl,
+  importSyncPairingCode,
   LIVE_GEMINI_LOGS_MD_URL,
   LIVE_GEMINI_FULL_MD_URL
 } from '../services/github-sync-service.js';
@@ -182,7 +186,7 @@ export async function renderSettings(container, app) {
         </div>
       </form>
 
-      <div id="gh-sync-status-line" style="font-size:12.5px; color:var(--text-secondary); padding:9px 11px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border-subtle);">
+      <div id="gh-sync-status-line" style="font-size:12.5px; color:var(--text-secondary); padding:9px 11px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border-subtle); margin-bottom:12px;">
         <div>
           <strong>Trạng thái gần nhất:</strong>
           ${ghCfg.lastSyncedAt
@@ -196,6 +200,29 @@ export async function renderSettings(container, app) {
           <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-gemini-live-url" style="padding:2px 8px; font-size:11.5px;">${icon('copy', 12)} Copy URL</button>
           <a href="${escapeHTML(LIVE_GEMINI_FULL_MD_URL)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="padding:2px 8px; font-size:11.5px;">Mở Full .md</a>
         </div>
+      </div>
+
+      <!-- GHÉP NỐI NHANH 1 CHẠM GIỮA LAPTOP, IPHONE, IPAD, EDGE & ANTIGRAVITY -->
+      <div style="padding:11px 13px; border-radius:9px; background:rgba(5,150,105,0.06); border:1px dashed rgba(5,150,105,0.4);">
+        <div style="font-size:13px; font-weight:700; color:#047857; margin-bottom:6px;">Ghép nối nhanh 1 chạm cho iPhone, iPad, Edge, Chrome &amp; Antigravity</div>
+        ${ghReady ? `
+          <div style="font-size:12.2px; color:var(--text-secondary); margin-bottom:8px;">
+            Máy này đã kết nối GitHub Auto-Sync! Bấm nút bên dưới để sao chép <strong>Mã ghép nối</strong> (hoặc <strong>Link 1 chạm</strong>), gửi vào Zalo <em>Cloud của tôi</em> / Ghi chú riêng rồi mở/dán trên <strong>iPhone, iPad, Edge</strong> — từ đó mọi thiết bị tự động đồng bộ 2 chiều với nhau 100%.
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-copy-pairing-code">${icon('copy', 14)} Sao chép Mã ghép nối nhanh (cho App iPhone / iPad)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-magic-url">${icon('copy', 14)} Sao chép Link 1 chạm (cho Edge / Chrome / Antigravity)</button>
+          </div>
+        ` : `
+          <div style="font-size:12.2px; color:var(--text-secondary); margin-bottom:8px;">
+            Nếu bạn đã sao chép <strong>Mã ghép nối (<code>bmx-sync:...</code>)</strong> hoặc <strong>Link 1 chạm</strong> từ máy khác, chỉ cần dán vào ô dưới đây rồi bấm <strong>Kích hoạt &amp; Đồng bộ ngay</strong> (không cần gõ tay Token):
+          </div>
+        `}
+        <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+          <input type="password" class="input mono" id="inp-pairing-code" autocomplete="off" placeholder="Dán Mã ghép nối bmx-sync:... hoặc Link 1 chạm tại đây..." style="flex:1; min-width:220px; font-size:12px;" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-apply-pairing-code">${icon('check', 14)} Kích hoạt &amp; Đồng bộ 2 chiều ngay</button>
+        </div>
+        <div class="form-hint" style="margin-top:5px;">Lưu ý bảo mật: Mã ghép nối chứa Token GitHub cá nhân của bạn — chỉ dùng trên các thiết bị của riêng bạn, không chia sẻ cho người khác.</div>
       </div>
     </div>
 
@@ -484,6 +511,50 @@ export async function renderSettings(container, app) {
       showToast('Đã sao chép URL Service Logs live cho Gemini!', 'success');
     } catch {
       showToast(LIVE_GEMINI_LOGS_MD_URL, 'info');
+    }
+  });
+
+  container.querySelector('#btn-copy-pairing-code')?.addEventListener('click', async () => {
+    try {
+      const code = exportSyncPairingCode();
+      await navigator.clipboard?.writeText(code);
+      showToast('Đã sao chép Mã ghép nối nhanh! Mở app trên iPhone/iPad -> Cài đặt & Cloud -> dán vào ô ghép nối là tự đồng bộ 2 chiều.', 'success', 5500);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  container.querySelector('#btn-copy-magic-url')?.addEventListener('click', async () => {
+    try {
+      const url = buildSyncMagicUrl();
+      await navigator.clipboard?.writeText(url);
+      showToast('Đã sao chép Link ghép nối 1 chạm! Mở link này trên Edge / Chrome / Antigravity là tự kích hoạt Auto-Sync ngay.', 'success', 5500);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  container.querySelector('#btn-apply-pairing-code')?.addEventListener('click', async (e) => {
+    const inp = container.querySelector('#inp-pairing-code');
+    const btn = e.currentTarget;
+    const raw = inp?.value || '';
+    try {
+      const cfg = importSyncPairingCode(raw);
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra & đồng bộ...';
+      await testGitHubConnection(cfg);
+      const res = await syncBidirectionalNow(app, {
+        forcePush: true,
+        reason: '2-way Sync after device pairing'
+      });
+      app.updateCloudPill?.();
+      const total = res?.pushed?.count || res?.pulled?.total || app.state.serviceLogs.length;
+      showToast(`Đã ghép nối & đồng bộ 2 chiều thành công (${total} Service Logs)!`, 'success', 5000);
+      renderSettings(container, app);
+    } catch (err) {
+      showToast(err.message, 'error', 6000);
+      btn.disabled = false;
+      btn.innerHTML = `${icon('check', 14)} Kích hoạt &amp; Đồng bộ 2 chiều ngay`;
     }
   });
 

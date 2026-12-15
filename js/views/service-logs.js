@@ -438,9 +438,10 @@ function openLogModal(app, existing, onSaved) {
         });
         showToast(
           queued
-            ? 'Đã lưu Service Log! Đang tự động đồng bộ lên GitHub Pages & Gemini...'
-            : 'Đã lưu nhật ký Service Log!',
-          'success'
+            ? 'Đã lưu Service Log! Đang tự động đồng bộ lên GitHub Pages, mọi thiết bị & Gemini...'
+            : 'Đã lưu cục bộ trên máy này (chưa bật Auto-Sync — vào Cài đặt & Cloud dán Mã ghép nối 1 lần để tự đồng bộ mọi thiết bị).',
+          queued ? 'success' : 'info',
+          queued ? 3500 : 5500
         );
         onSaved();
       });

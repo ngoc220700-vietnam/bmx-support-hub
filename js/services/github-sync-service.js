@@ -17,7 +17,7 @@ export const DEFAULT_GITHUB_SYNC_CONFIG = {
   branch: 'main',
   token: '',
   autoSync: true,
-  syncFullKnowledge: false,
+  syncFullKnowledge: true,
   lastSyncedAt: '',
   lastCommitSha: '',
   lastError: '',
@@ -43,7 +43,7 @@ export function getGitHubSyncConfig() {
       branch: String(parsed.branch || DEFAULT_GITHUB_SYNC_CONFIG.branch).trim(),
       token: String(parsed.token || '').trim(),
       autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
-      syncFullKnowledge: Boolean(parsed.syncFullKnowledge)
+      syncFullKnowledge: parsed.syncFullKnowledge !== undefined ? Boolean(parsed.syncFullKnowledge) : true
     };
   } catch {
     return { ...DEFAULT_GITHUB_SYNC_CONFIG };
@@ -67,6 +67,73 @@ export function saveGitHubSyncConfig(patch = {}) {
 export function isGitHubSyncConfigured() {
   const cfg = getGitHubSyncConfig();
   return Boolean(cfg.token && cfg.owner && cfg.repo);
+}
+
+// Tạo mã ghép nối nhanh 1 dòng (chỉ dùng nội bộ giữa các thiết bị của chủ sở hữu — KHÔNG chia sẻ công khai)
+export function exportSyncPairingCode() {
+  const cfg = getGitHubSyncConfig();
+  if (!cfg.token) throw new Error('Chưa lưu GitHub Token trên thiết bị này.');
+  const payload = JSON.stringify({
+    o: cfg.owner,
+    r: cfg.repo,
+    b: cfg.branch,
+    t: cfg.token,
+    a: cfg.autoSync ? 1 : 0,
+    f: cfg.syncFullKnowledge ? 1 : 0
+  });
+  const encoded = btoa(unescape(encodeURIComponent(payload)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `bmx-sync:${encoded}`;
+}
+
+export function buildSyncMagicUrl() {
+  const code = exportSyncPairingCode();
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+  return `${baseUrl}#bmx_sync=${encodeURIComponent(code)}`;
+}
+
+export function importSyncPairingCode(rawInput) {
+  let str = String(rawInput || '').trim();
+  if (!str) throw new Error('Vui lòng dán Mã ghép nối hoặc Link đồng bộ.');
+  // Hỗ trợ dán cả Link đầy đủ chứa #bmx_sync=... hoặc mã bmx-sync:...
+  const hashIdx = str.indexOf('#bmx_sync=');
+  if (hashIdx >= 0) {
+    str = decodeURIComponent(str.slice(hashIdx + '#bmx_sync='.length).split('&')[0]);
+  }
+  if (!str.startsWith('bmx-sync:')) {
+    throw new Error('Mã ghép nối không đúng định dạng (phải bắt đầu bằng "bmx-sync:").');
+  }
+  const b64 = str.slice('bmx-sync:'.length).replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const parsed = JSON.parse(decodeURIComponent(escape(atob(pad))));
+  if (!parsed?.t) throw new Error('Mã ghép nối bị thiếu Token.');
+  return saveGitHubSyncConfig({
+    owner: parsed.o || DEFAULT_GITHUB_SYNC_CONFIG.owner,
+    repo: parsed.r || DEFAULT_GITHUB_SYNC_CONFIG.repo,
+    branch: parsed.b || DEFAULT_GITHUB_SYNC_CONFIG.branch,
+    token: parsed.t,
+    autoSync: parsed.a !== 0,
+    syncFullKnowledge: parsed.f !== 0
+  });
+}
+
+// Tự động nhận diện & kích hoạt cấu hình khi mở Link ghép nối 1 chạm (#bmx_sync=...), xóa ngay khỏi thanh địa chỉ
+export function consumeSyncHashFromUrl() {
+  try {
+    const hash = window.location.hash || '';
+    if (!hash.includes('bmx_sync=')) return null;
+    const cfg = importSyncPairingCode(hash);
+    if (window.history?.replaceState) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    } else {
+      window.location.hash = '';
+    }
+    return cfg;
+  } catch {
+    return null;
+  }
 }
 
 export function getDeletedLogIds() {
@@ -261,7 +328,26 @@ export async function pullRemoteServiceLogs(app) {
     await app.reloadState();
   }
 
-  return { added, updated, deleted, total: (app.state.serviceLogs || []).length };
+  // Phát hiện xem máy cục bộ có ca nào mới hơn / chưa có trên GitHub hay không
+  const remoteById = new Map(remote.logs.map((l) => [l.id, l]));
+  const hasLocalAhead = (app.state.serviceLogs || []).some((l) => {
+    const r = remoteById.get(l.id);
+    if (!r) return true;
+    return String(l.updatedAt || l.createdAt || '') > String(r.updatedAt || r.createdAt || '');
+  });
+
+  return { added, updated, deleted, hasLocalAhead, total: (app.state.serviceLogs || []).length };
+}
+
+// Đồng bộ 2 chiều hoàn chỉnh: kéo mới từ GitHub -> gộp -> nếu máy này có ca mới hơn thì tự đẩy lên lại!
+export async function syncBidirectionalNow(app, { forcePush = false, reason = '2-way Auto-Sync Service Logs' } = {}) {
+  const pullRes = await pullRemoteServiceLogs(app);
+  const cfg = getGitHubSyncConfig();
+  if (cfg.token && (forcePush || pullRes.hasLocalAhead || cfg.pendingSync)) {
+    const pushRes = await pushServiceLogsToGitHub(app, { reason });
+    return { pulled: pullRes, pushed: pushRes };
+  }
+  return { pulled: pullRes, pushed: null };
 }
 
 async function commitFilesAtomically(cfg, filesMap, commitMessage) {

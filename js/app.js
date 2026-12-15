@@ -11,7 +11,9 @@ import {
   getGitHubSyncConfig,
   isGitHubSyncConfigured,
   pullRemoteServiceLogs,
-  pushServiceLogsToGitHub
+  pushServiceLogsToGitHub,
+  syncBidirectionalNow,
+  consumeSyncHashFromUrl
 } from './services/github-sync-service.js';
 import { renderAuthScreen } from './views/auth.js';
 
@@ -68,6 +70,11 @@ const app = {
     this.registerServiceWorker();
     const savedTheme = localStorage.getItem('bmx_theme_pref') || 'light';
     this.applyTheme(savedTheme);
+    // Nếu mở từ Link ghép nối 1 chạm (#bmx_sync=...), kích hoạt sẵn cấu hình Auto-Sync trước khi vào màn hình đăng nhập
+    const pairedCfg = consumeSyncHashFromUrl();
+    if (pairedCfg) {
+      this._justPairedSync = true;
+    }
 
     const session = getActiveSession();
     if (!session) {
@@ -105,18 +112,25 @@ const app = {
     }
     this.navigate('dashboard');
 
-    // Tự động kéo Service Logs mới nhất từ GitHub Pages / GitHub API ở nền (2 chiều giữa Laptop & iPhone)
-    pullRemoteServiceLogs(this)
+    // Tự động đồng bộ 2 chiều Service Logs với GitHub ở nền (kéo ca mới từ máy khác & tự đẩy ca chưa gửi từ máy này!)
+    this._lastAutoPullAt = Date.now();
+    syncBidirectionalNow(this, {
+      forcePush: Boolean(this._justPairedSync),
+      reason: this._justPairedSync ? 'Initial 2-way Sync after device pairing' : 'Auto 2-way Sync Service Logs'
+    })
       .then((res) => {
-        if (res && (res.added > 0 || res.updated > 0 || res.deleted > 0)) {
-          if (this.currentView === 'dashboard' || this.currentView === 'logs') {
+        const p = res?.pulled;
+        if (this._justPairedSync) {
+          this._justPairedSync = false;
+          this.updateCloudPill();
+          showToast(`Đã ghép nối & đồng bộ 2 chiều thành công (${this.state.serviceLogs.length} Service Logs)!`, 'success', 5000);
+        } else if (p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) {
+          showToast(`Đã đồng bộ +${p.added} ca Service Log mới từ thiết bị khác!`, 'info');
+        }
+        if ((p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) || res?.pushed?.ok) {
+          if (this.currentView === 'dashboard' || this.currentView === 'logs' || this.currentView === 'settings') {
             this.navigate(this.currentView);
           }
-          showToast(`Đã đồng bộ +${res.added} ca Service Log mới từ GitHub!`, 'info');
-        }
-        const ghCfg = getGitHubSyncConfig();
-        if (ghCfg.token && ghCfg.autoSync && ghCfg.pendingSync && navigator.onLine) {
-          pushServiceLogsToGitHub(this, { reason: 'Auto-flush pending Service Logs' }).catch(() => {});
         }
       })
       .catch(() => {});
@@ -503,13 +517,33 @@ const app = {
     window.addEventListener('online', () => {
       if (!this.state.authSession) return;
       const ghCfg = getGitHubSyncConfig();
-      if (ghCfg.token && ghCfg.autoSync && ghCfg.pendingSync) {
-        pushServiceLogsToGitHub(this, { reason: 'Auto-sync queued Service Logs (reconnected)' })
+      if (ghCfg.token && ghCfg.autoSync) {
+        syncBidirectionalNow(this, { reason: 'Auto-sync Service Logs (reconnected)' })
           .then((res) => {
-            if (res?.ok) showToast(`Đã có mạng trở lại — tự động đồng bộ ${res.count} Service Logs lên GitHub Pages!`, 'success');
+            if (res?.pushed?.ok) {
+              showToast(`Đã có mạng trở lại — tự động đồng bộ ${res.pushed.count} Service Logs lên GitHub Pages!`, 'success');
+            }
           })
           .catch(() => {});
       }
+    });
+    // Tự động kéo dữ liệu mới mỗi khi mở lại app trên iPhone/iPad hoặc chuyển lại tab trình duyệt (giãn cách tối thiểu 15 giây)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !this.state.authSession || !navigator.onLine) return;
+      const now = Date.now();
+      if (now - (this._lastAutoPullAt || 0) < 15000) return;
+      this._lastAutoPullAt = now;
+      syncBidirectionalNow(this, { reason: 'Auto-sync on app resume' })
+        .then((res) => {
+          const p = res?.pulled;
+          if (p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) {
+            if (this.currentView === 'dashboard' || this.currentView === 'logs') {
+              this.navigate(this.currentView);
+            }
+            showToast(`Đã tự động cập nhật ${p.total} Service Logs từ thiết bị khác!`, 'info');
+          }
+        })
+        .catch(() => {});
     });
   },
 
