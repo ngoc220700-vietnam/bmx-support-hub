@@ -104,7 +104,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     <div class="pdf-viewer-shell">
       <div class="pdf-toolbar">
         <div class="pdf-toolbar-left">
-          <button class="btn btn-ghost btn-sm" id="pdf-close-btn" style="color:#F8FAFC;">${icon('x', 18)} <span>Đóng</span></button>
+          <button type="button" class="btn btn-sm pdf-close-btn" id="pdf-close-btn" aria-label="Đóng trình đọc PDF">${icon('x', 18)} <span>Đóng</span></button>
           <div class="pdf-doc-title" title="${escapeHTML(manual.title)}">${escapeHTML(manual.title)}</div>
         </div>
         <div class="pdf-toolbar-center">
