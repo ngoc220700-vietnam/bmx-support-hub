@@ -210,12 +210,12 @@ export async function testGitHubConnection(cfgInput = null) {
 }
 
 function sanitizeLogsForGit(logs) {
-  return [...(logs || [])]
+  const sorted = [...(logs || [])]
     .map((l) => {
       const imgs = Array.isArray(l.images)
         ? l.images.filter((src) => typeof src === 'string' && src.length <= 350000)
         : [];
-      const clean = {
+      return {
         id: String(l.id),
         date: String(l.date || ''),
         productId: String(l.productId || 'vitek2'),
@@ -232,9 +232,19 @@ function sanitizeLogsForGit(logs) {
         createdAt: String(l.createdAt || new Date().toISOString()),
         updatedAt: String(l.updatedAt || l.createdAt || new Date().toISOString())
       };
-      return clean;
     })
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+  // Khử trùng lặp theo nội dung (ngày + thiết bị + khách hàng + tóm tắt) trước khi ghi lên GitHub
+  const seenFp = new Set();
+  const deduped = [];
+  for (const item of sorted) {
+    const fp = `${item.date}|${item.productId}|${item.customer.trim().toLowerCase()}|${item.summary.trim().toLowerCase()}`;
+    if (seenFp.has(fp)) continue;
+    seenFp.add(fp);
+    deduped.push(item);
+  }
+  return deduped;
 }
 
 function buildSeedLogsJsSource(logs) {
@@ -345,7 +355,14 @@ export async function pullRemoteServiceLogs(app) {
     return String(l.updatedAt || l.createdAt || '') > String(r.updatedAt || r.createdAt || '');
   });
 
-  return { added, updated, deleted, hasLocalAhead, total: (app.state.serviceLogs || []).length };
+  return {
+    added,
+    updated,
+    deleted,
+    hasLocalAhead,
+    remoteDeletedIds: Array.from(remoteDeleted),
+    total: (app.state.serviceLogs || []).length
+  };
 }
 
 // Đồng bộ 2 chiều hoàn chỉnh: kéo mới từ GitHub -> gộp -> nếu máy này có ca mới hơn thì tự đẩy lên lại!
@@ -440,17 +457,17 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
   _syncInFlight = true;
   try {
     // Kéo & merge dữ liệu remote trước để tránh ghi đè ca nhập từ thiết bị khác
-    await pullRemoteServiceLogs(app);
+    const pullRes = await pullRemoteServiceLogs(app);
 
     const logs = sanitizeLogsForGit(app.state.serviceLogs || []);
-    const deletedIds = getDeletedLogIds();
+    const mergedDeleted = Array.from(new Set([...getDeletedLogIds(), ...(pullRes?.remoteDeletedIds || [])])).slice(-200);
     const nowIso = new Date().toISOString();
 
     const jsonPayload = JSON.stringify(
       {
         updatedAt: nowIso,
         count: logs.length,
-        deletedIds,
+        deletedIds: mergedDeleted,
         logs
       },
       null,
