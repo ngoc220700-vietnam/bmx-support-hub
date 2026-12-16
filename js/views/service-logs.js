@@ -175,7 +175,8 @@ export function renderServiceLogs(container, app) {
       try {
         const res = await pushServiceLogsToGitHub(app, {
           reason: `Sync ${app.state.serviceLogs.length} Service Logs & Gemini Knowledge`,
-          includeFullKnowledge: true
+          includeFullKnowledge: true,
+          forcePush: true
         });
         if (res?.ok) {
           showToast(`Đã đồng bộ ${res.count} Service Logs lên GitHub Pages & file Gemini (${res.sha})!`, 'success', 4500);

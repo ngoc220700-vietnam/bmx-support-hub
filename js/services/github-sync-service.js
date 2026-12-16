@@ -233,7 +233,13 @@ function sanitizeLogsForGit(logs) {
         updatedAt: String(l.updatedAt || l.createdAt || new Date().toISOString())
       };
     })
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    .sort(
+      (a, b) =>
+        (b.date || '').localeCompare(a.date || '') ||
+        (b.updatedAt || '').localeCompare(a.updatedAt || '') ||
+        (b.createdAt || '').localeCompare(a.createdAt || '') ||
+        (a.id || '').localeCompare(b.id || '')
+    );
 
   // Khử trùng lặp theo nội dung (ngày + thiết bị + khách hàng + tóm tắt) trước khi ghi lên GitHub
   const seenFp = new Set();
@@ -355,12 +361,19 @@ export async function pullRemoteServiceLogs(app) {
     return String(l.updatedAt || l.createdAt || '') > String(r.updatedAt || r.createdAt || '');
   });
 
+  const remoteCanonicalLogs = sanitizeLogsForGit(remote.logs);
+  const remoteSnapshot = JSON.stringify({
+    logs: remoteCanonicalLogs,
+    deletedIds: Array.from(remoteDeleted).sort()
+  });
+
   return {
     added,
     updated,
     deleted,
     hasLocalAhead,
     remoteDeletedIds: Array.from(remoteDeleted),
+    remoteSnapshot,
     total: (app.state.serviceLogs || []).length
   };
 }
@@ -370,7 +383,7 @@ export async function syncBidirectionalNow(app, { forcePush = false, reason = '2
   const pullRes = await pullRemoteServiceLogs(app);
   const cfg = getGitHubSyncConfig();
   if (cfg.token && (forcePush || pullRes.hasLocalAhead || cfg.pendingSync)) {
-    const pushRes = await pushServiceLogsToGitHub(app, { reason });
+    const pushRes = await pushServiceLogsToGitHub(app, { reason, forcePush });
     return { pulled: pullRes, pushed: pushRes };
   }
   return { pulled: pullRes, pushed: null };
@@ -461,6 +474,15 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
 
     const logs = sanitizeLogsForGit(app.state.serviceLogs || []);
     const mergedDeleted = Array.from(new Set([...getDeletedLogIds(), ...(pullRes?.remoteDeletedIds || [])])).slice(-200);
+    const localSnapshot = JSON.stringify({
+      logs,
+      deletedIds: [...mergedDeleted].sort()
+    });
+    if (!options.forcePush && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
+      saveGitHubSyncConfig({ pendingSync: false, lastError: '' });
+      app.updateCloudPill?.();
+      return { ok: true, skippedNoChange: true, count: logs.length, sha: cfg.lastCommitSha || '' };
+    }
     const nowIso = new Date().toISOString();
 
     const jsonPayload = JSON.stringify(

@@ -167,7 +167,7 @@ export async function renderSettings(container, app) {
         <div class="form-group full">
           <label>GitHub Personal Access Token (PAT — chỉ lưu cục bộ trên trình duyệt này, KHÔNG đưa lên code)</label>
           <input type="password" class="input mono" name="token" autocomplete="off" placeholder="ghp_... hoặc github_pat_... (dán 1 lần duy nhất trên mỗi thiết bị)" value="${escapeHTML(ghCfg.token || '')}" />
-          <div class="form-hint">Trên máy tính hiện tại, Token đã có sẵn trong file <code>C:\Users\DELL\.bmx-hub-github.json</code> (mở bằng Notepad copy dán vào ô này 1 lần duy nhất).</div>
+          <div class="form-hint">Trên máy tính hiện tại, Token đã có sẵn trong file <code>C:\\Users\\DELL\\.bmx-hub-github.json</code> (mở bằng Notepad copy dán vào ô này 1 lần duy nhất).</div>
         </div>
         <div class="form-group full" style="gap:6px;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
@@ -473,7 +473,8 @@ export async function renderSettings(container, app) {
     try {
       const res = await pushServiceLogsToGitHub(app, {
         reason: `Sync ${app.state.serviceLogs.length} Service Logs & Full Gemini Knowledge`,
-        includeFullKnowledge: true
+        includeFullKnowledge: true,
+        forcePush: true
       });
       if (res?.ok) {
         showToast(`Đã đẩy ${res.count} Service Logs + file Gemini lên GitHub Pages (commit ${res.sha})!`, 'success', 5000);

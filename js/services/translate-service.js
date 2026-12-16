@@ -1,6 +1,6 @@
 // Dịch vụ Dịch sang Tiếng Việt chuyên ngành Kỹ thuật & Vi sinh Lâm sàng (bioMérieux / CLSI / EUCAST)
 // - Ưu tiên AI (Gemini / OpenAI) nếu người dùng đã cấu hình API Key -> dịch sát thuật ngữ y sinh & giữ nguyên mã lỗi/REF#
-// - Tự động dùng máy dịch miễn phí (Google Translate GTX -> dự phòng MyMemory) khi chưa nhập API Key
+// - Tự động dùng máy dịch miễn phí hỗ trợ CORS chuẩn (MyMemory) khi chưa nhập API Key — không phát sinh lỗi CORS trên trình duyệt
 // - Lưu bộ nhớ đệm (Cache) trong IndexedDB để các trang tài liệu đã dịch mở lại tức thì ngay cả khi ngoại tuyến!
 
 import { STORES, getById, putItem, getSetting, openDB } from './db.js';
@@ -96,17 +96,6 @@ async function translateViaAI(text, aiConfig) {
   return data?.choices?.[0]?.message?.content?.trim() || '';
 }
 
-async function translateChunkGoogleGTX(chunk) {
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t&q=${encodeURIComponent(chunk)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Google Translate HTTP ${res.status}`);
-  const data = await res.json();
-  if (!Array.isArray(data) || !Array.isArray(data[0])) {
-    throw new Error('Định dạng phản hồi dịch không hợp lệ.');
-  }
-  return data[0].map((seg) => (Array.isArray(seg) ? seg[0] : '')).join('');
-}
-
 async function translateChunkMyMemory(chunk) {
   const subChunks = splitIntoChunks(chunk, 450);
   const parts = [];
@@ -150,25 +139,19 @@ export async function translateToVietnamese(text, options = {}) {
     }
   }
 
-  // 2. Máy dịch miễn phí tức thì (Google Translate GTX -> dự phòng MyMemory)
+  // 2. Máy dịch miễn phí hỗ trợ CORS chuẩn trên trình duyệt (MyMemory — tránh lỗi CORS của translate.googleapis.com)
   const chunks = splitIntoChunks(clean, 1400);
   const translatedChunks = [];
-  let engineUsed = 'Google Dịch (Miễn phí)';
+  const engineUsed = 'MyMemory (Miễn phí)';
 
   for (const ch of chunks) {
     try {
-      const t = await translateChunkGoogleGTX(ch);
+      const t = await translateChunkMyMemory(ch);
       translatedChunks.push(t);
     } catch {
-      try {
-        const t2 = await translateChunkMyMemory(ch);
-        translatedChunks.push(t2);
-        engineUsed = 'MyMemory (Dự phòng)';
-      } catch (err2) {
-        throw new Error(
-          'Không kết nối được dịch vụ dịch trực tuyến (có thể đang ngoại tuyến hoặc mạng chặn cổng dịch). Hãy kiểm tra Internet hoặc nhập Gemini API Key trong mục Cài đặt.'
-        );
-      }
+      throw new Error(
+        'Không kết nối được dịch vụ dịch trực tuyến (có thể đang ngoại tuyến hoặc mạng chặn cổng dịch). Hãy kiểm tra Internet hoặc nhập Gemini API Key trong mục Cài đặt.'
+      );
     }
   }
 
