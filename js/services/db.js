@@ -18,7 +18,7 @@ import { BUNDLED_LIBRARY_MANUALS } from '../data/library-manifest.js';
 import { SEED_INSTALLED_BASE } from '../data/installed-base.js';
 
 const DB_NAME = 'bmx_support_hub_db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 export const STORES = {
   TROUBLESHOOTING: 'troubleshooting',
@@ -29,6 +29,7 @@ export const STORES = {
   TRANSLATIONS: 'translations',
   SERVICE_LOGS: 'service_logs',
   INSTALLED_BASE: 'installed_base',
+  CONTACTS: 'customer_contacts',
   BREAKPOINTS: 'breakpoints',
   INTRINSIC_RULES: 'intrinsic_rules',
   SETTINGS: 'settings',
@@ -73,6 +74,10 @@ export function openDB() {
       if (!db.objectStoreNames.contains(STORES.INSTALLED_BASE)) {
         const s = db.createObjectStore(STORES.INSTALLED_BASE, { keyPath: 'id' });
         s.createIndex('productId', 'productId', { unique: false });
+        s.createIndex('customer', 'customer', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORES.CONTACTS)) {
+        const s = db.createObjectStore(STORES.CONTACTS, { keyPath: 'id' });
         s.createIndex('customer', 'customer', { unique: false });
       }
       if (!db.objectStoreNames.contains(STORES.BREAKPOINTS)) {
@@ -197,6 +202,7 @@ export async function wipeAllUserData(preserveSettings = true) {
     STORES.TRANSLATIONS,
     STORES.SERVICE_LOGS,
     STORES.INSTALLED_BASE,
+    STORES.CONTACTS,
     STORES.BREAKPOINTS,
     STORES.INTRINSIC_RULES,
     STORES.CHAT_HISTORY
@@ -413,12 +419,13 @@ export async function initializeDatabase() {
 }
 
 export async function exportAllDataJSON() {
-  const [troubleshooting, safetyNotices, manuals, serviceLogs, installedBase, breakpoints, intrinsicRules, settings] = await Promise.all([
+  const [troubleshooting, safetyNotices, manuals, serviceLogs, installedBase, contacts, breakpoints, intrinsicRules, settings] = await Promise.all([
     getAll(STORES.TROUBLESHOOTING),
     getAll(STORES.SAFETY_NOTICES),
     getAll(STORES.MANUALS),
     getAll(STORES.SERVICE_LOGS),
     getAll(STORES.INSTALLED_BASE),
+    getAll(STORES.CONTACTS),
     getAll(STORES.BREAKPOINTS),
     getAll(STORES.INTRINSIC_RULES),
     getAll(STORES.SETTINGS)
@@ -429,7 +436,7 @@ export async function exportAllDataJSON() {
 
   return {
     app: 'bMX Clinical & Field Support Hub',
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: new Date().toISOString(),
     note: 'File sao lưu dữ liệu văn bản & chỉ mục (không bao gồm nhị phân PDF lớn). Hãy đồng bộ Cloud Supabase để lưu trữ file PDF trực tuyến.',
     data: {
@@ -438,6 +445,7 @@ export async function exportAllDataJSON() {
       manuals,
       serviceLogs,
       installedBase,
+      contacts,
       breakpoints,
       intrinsicRules,
       settings: safeSettings
@@ -454,6 +462,7 @@ export async function importAllDataJSON(payload) {
   if (Array.isArray(d.safetyNotices)) await putMany(STORES.SAFETY_NOTICES, d.safetyNotices);
   if (Array.isArray(d.serviceLogs)) await putMany(STORES.SERVICE_LOGS, d.serviceLogs);
   if (Array.isArray(d.installedBase)) await putMany(STORES.INSTALLED_BASE, d.installedBase);
+  if (Array.isArray(d.contacts)) await putMany(STORES.CONTACTS, d.contacts);
   if (Array.isArray(d.breakpoints)) await putMany(STORES.BREAKPOINTS, d.breakpoints);
   if (Array.isArray(d.intrinsicRules)) await putMany(STORES.INTRINSIC_RULES, d.intrinsicRules);
   return {
@@ -461,6 +470,7 @@ export async function importAllDataJSON(payload) {
     safetyNotices: d.safetyNotices?.length || 0,
     serviceLogs: d.serviceLogs?.length || 0,
     installedBase: d.installedBase?.length || 0,
+    contacts: d.contacts?.length || 0,
     breakpoints: d.breakpoints?.length || 0,
     intrinsicRules: d.intrinsicRules?.length || 0
   };

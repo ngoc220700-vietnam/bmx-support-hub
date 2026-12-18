@@ -250,3 +250,25 @@ export function exportInstalledBaseToXLSX(items, productMap) {
   window.XLSX.utils.book_append_sheet(wb, ws, 'InstalledBase');
   window.XLSX.writeFile(wb, `bMX_Installed_Base_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
+export function exportContactsToXLSX(contacts) {
+  if (!window.XLSX) {
+    throw new Error('Thư viện SheetJS chưa sẵn sàng.');
+  }
+  const rows = (contacts || []).map((c, idx) => ({
+    STT: idx + 1,
+    'Bệnh viện / Đơn vị': c.customer || '',
+    'Tỉnh / Thành phố': c.province || '',
+    'Họ và tên': c.name || '',
+    'Chức vụ / Vai trò': c.role || '',
+    'Khoa / Phòng': c.department || '',
+    'Số điện thoại': c.phone || '',
+    Email: c.email || '',
+    'Phụ trách hệ thống': c.systems || '',
+    'Ghi chú': c.notes || ''
+  }));
+  const ws = window.XLSX.utils.json_to_sheet(rows);
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, 'DanhBaKhachHang');
+  window.XLSX.writeFile(wb, `bMX_Danh_Ba_Khach_Hang_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}

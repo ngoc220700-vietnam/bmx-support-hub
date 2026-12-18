@@ -13,7 +13,7 @@ function formatNoticeChip(n) {
 }
 
 export function renderDashboard(container, app) {
-  const { troubleshooting, safetyNotices = [], manuals, serviceLogs, installedBase = [], breakpoints, pdfPages } = app.state;
+  const { troubleshooting, safetyNotices = [], manuals, serviceLogs, installedBase = [], contacts = [], breakpoints, pdfPages } = app.state;
   const openLogs = serviceLogs.filter((l) => l.status !== 'resolved');
   const uniqueHospitalsCount = new Set(installedBase.map((x) => x.customer).filter(Boolean)).size;
   const activeNotices = safetyNotices
@@ -190,8 +190,8 @@ export function renderDashboard(container, app) {
           <div class="card card-interactive" data-nav="customers" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2);">
             <div class="stat-icon" style="background:rgba(11,61,145,0.12); color:#0B3D91; width:38px; height:38px;">${icon('building', 20)}</div>
             <div>
-              <strong style="display:block; font-size:14px;">Hồ sơ Bệnh viện &amp; Máy lắp đặt (${uniqueHospitalsCount} BV · ${installedBase.length} máy)</strong>
-              <span style="font-size:12.5px; color:var(--text-secondary);">Tra cứu cấu hình, phiên bản SW, số S/N theo từng bệnh viện — liên kết trực tiếp FSCA/CSN và Service Log.</span>
+              <strong style="display:block; font-size:14px;">Hồ sơ Bệnh viện, Danh bạ &amp; Máy lắp đặt (${uniqueHospitalsCount} BV · ${installedBase.length} máy${contacts.length > 0 ? ` · ${contacts.length} liên hệ` : ''})</strong>
+              <span style="font-size:12.5px; color:var(--text-secondary);">Tra cứu cấu hình máy, SW, S/N và danh bạ Khoa Vi sinh (Gọi / Zalo 1 chạm) — liên kết FSCA/CSN &amp; Service Log.</span>
             </div>
           </div>
           <div class="card card-interactive" data-nav="clsi" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2);">

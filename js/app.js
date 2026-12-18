@@ -60,6 +60,7 @@ const app = {
     pdfPages: [],
     serviceLogs: [],
     installedBase: [],
+    contacts: [],
     breakpoints: [],
     intrinsicRules: [],
     chatHistory: [],
@@ -130,7 +131,7 @@ const app = {
         } else if (p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) {
           showToast(`Đã đồng bộ +${p.added} ca Service Log mới từ thiết bị khác!`, 'info');
         }
-        if ((p && (p.added > 0 || p.updated > 0 || p.deleted > 0 || p.overridesChanged || p.ibChanged)) || res?.pushed?.ok) {
+        if ((p && (p.added > 0 || p.updated > 0 || p.deleted > 0 || p.overridesChanged || p.ibChanged || p.contactsChanged)) || res?.pushed?.ok) {
           if (['dashboard', 'logs', 'customers', 'fsca', 'settings'].includes(this.currentView)) {
             this.navigate(this.currentView);
           }
@@ -153,6 +154,7 @@ const app = {
       pdfPages,
       serviceLogs,
       installedBase,
+      contacts,
       breakpoints,
       intrinsicRules,
       chatHistory,
@@ -166,6 +168,7 @@ const app = {
       getAll(STORES.PDF_PAGES),
       getAll(STORES.SERVICE_LOGS),
       getAll(STORES.INSTALLED_BASE),
+      getAll(STORES.CONTACTS),
       getAll(STORES.BREAKPOINTS),
       getAll(STORES.INTRINSIC_RULES),
       getAll(STORES.CHAT_HISTORY),
@@ -182,6 +185,7 @@ const app = {
       pdfPages,
       serviceLogs,
       installedBase,
+      contacts,
       breakpoints,
       intrinsicRules,
       chatHistory,
@@ -583,6 +587,22 @@ const app = {
           }
           const normQ = normalizeText(q);
           const rows = [];
+
+          // Danh bạ khách hàng (Họ tên, Chức vụ, SĐT, Bệnh viện)
+          for (const ct of this.state.contacts || []) {
+            if (normalizeText(`${ct.name} ${ct.role} ${ct.department} ${ct.phone} ${ct.email} ${ct.customer} ${ct.province} ${ct.systems} ${ct.notes}`).includes(normQ)) {
+              rows.push({
+                kind: 'Danh bạ KH',
+                badge: 'badge-info',
+                title: `${ct.name}${ct.role ? ` — ${ct.role}` : ''}`,
+                sub: `${ct.customer || ''}${ct.phone ? ` • 📞 ${ct.phone}` : ''}`,
+                action: () => {
+                  close();
+                  this.navigate('customers', { viewMode: 'contacts', query: ct.name });
+                }
+              });
+            }
+          }
 
           // Installed Base (Bệnh viện & Máy lắp đặt)
           for (const ib of this.state.installedBase || []) {

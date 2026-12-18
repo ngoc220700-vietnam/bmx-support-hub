@@ -12,6 +12,7 @@ const STORAGE_KEY = 'bmx_hub_github_sync_v1';
 const DELETED_KEY = 'bmx_hub_deleted_logs_v1';
 const DELETED_TS_KEY = 'bmx_hub_deleted_ts_v1';
 const DELETED_IB_KEY = 'bmx_hub_deleted_ib_v1';
+const DELETED_CONTACT_KEY = 'bmx_hub_deleted_contacts_v1';
 
 export const DEFAULT_GITHUB_SYNC_CONFIG = {
   owner: 'ngoc220700-vietnam',
@@ -207,6 +208,29 @@ export function unrecordDeletedIbId(id) {
   localStorage.setItem(DELETED_IB_KEY, JSON.stringify(next));
 }
 
+export function getDeletedContactIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_CONTACT_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordDeletedContactId(id) {
+  if (!id) return;
+  const set = new Set(getDeletedContactIds());
+  set.add(String(id));
+  localStorage.setItem(DELETED_CONTACT_KEY, JSON.stringify(Array.from(set).slice(-300)));
+}
+
+export function unrecordDeletedContactId(id) {
+  if (!id) return;
+  const next = getDeletedContactIds().filter((x) => x !== String(id));
+  localStorage.setItem(DELETED_CONTACT_KEY, JSON.stringify(next));
+}
+
 function ghHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
@@ -326,6 +350,99 @@ function sanitizeInstalledBaseForGit(items) {
       updatedAt: String(x.updatedAt || '2026-12-18T04:10:00Z')
     }))
     .sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+}
+
+function sanitizeContactsForGit(contacts) {
+  return [...(contacts || [])]
+    .filter((c) => c && c.id)
+    .map((c) => ({
+      id: String(c.id),
+      customer: String(c.customer || '').trim(),
+      province: String(c.province || '').trim(),
+      name: String(c.name || '').trim(),
+      role: String(c.role || '').trim(),
+      department: String(c.department || '').trim(),
+      phone: String(c.phone || '').trim(),
+      email: String(c.email || '').trim(),
+      systems: String(c.systems || '').trim(),
+      notes: String(c.notes || '').trim(),
+      updatedAt: String(c.updatedAt || '2026-12-18T06:00:00Z')
+    }))
+    .sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+}
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function deriveContactsAesKey(token) {
+  if (!crypto?.subtle || !token) return null;
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(String(token)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode('bmx-support-hub-contacts-e2ee-v1'),
+      iterations: 100000,
+      hash: 'SHA-256'
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+export async function encryptContactsPayload(plainObj, token, nowIso) {
+  const key = await deriveContactsAesKey(token);
+  if (!key) {
+    throw new Error('Trình duyệt không hỗ trợ Web Crypto API để mã hóa danh bạ.');
+  }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plainBytes = new TextEncoder().encode(JSON.stringify(plainObj));
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+  return {
+    encrypted: true,
+    alg: 'AES-256-GCM',
+    updatedAt: nowIso,
+    count: Array.isArray(plainObj.contacts) ? plainObj.contacts.length : 0,
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(new Uint8Array(cipherBuf))
+  };
+}
+
+export async function decryptContactsPayload(remoteObj, token) {
+  if (!remoteObj || typeof remoteObj !== 'object') return null;
+  if (!remoteObj.encrypted) {
+    return {
+      contacts: Array.isArray(remoteObj.contacts) ? remoteObj.contacts : [],
+      deletedIds: Array.isArray(remoteObj.deletedIds) ? remoteObj.deletedIds : []
+    };
+  }
+  if (!token || !remoteObj.iv || !remoteObj.data) return null;
+  try {
+    const key = await deriveContactsAesKey(token);
+    if (!key) return null;
+    const iv = base64ToBytes(remoteObj.iv);
+    const cipherBytes = base64ToBytes(remoteObj.data);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes);
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+    return {
+      contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+      deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function fetchRemoteJsonFile(cfg, repoPath) {
@@ -581,7 +698,47 @@ export async function pullRemoteServiceLogs(app) {
     });
   }
 
-  // Phát hiện xem máy cục bộ có ca Service Log, FSCA/Troubleshooting HOẶC Installed Base nào mới hơn GitHub không
+  // Kéo thêm data/customer-contacts.json (Danh bạ khách hàng mã hóa AES-256-GCM 2 chiều)
+  const remoteContactsRaw = await fetchRemoteJsonFile(cfg, 'data/customer-contacts.json');
+  const remoteContacts = await decryptContactsPayload(remoteContactsRaw, cfg.token);
+  let contactsChanged = false;
+  let remoteDeletedContacts = [];
+  let remoteContactsSnapshot = '';
+
+  if (remoteContacts && Array.isArray(remoteContacts.contacts)) {
+    const localContacts = app.state.contacts || [];
+    const localContactById = new Map(localContacts.map((c) => [c.id, c]));
+    const localDelContacts = new Set(getDeletedContactIds());
+    remoteDeletedContacts = Array.isArray(remoteContacts.deletedIds) ? remoteContacts.deletedIds : [];
+    const contactsToUpsert = [];
+
+    for (const rc of remoteContacts.contacts) {
+      if (!rc?.id || localDelContacts.has(rc.id)) continue;
+      const cur = localContactById.get(rc.id);
+      if (!cur || String(rc.updatedAt || '') > String(cur.updatedAt || '')) {
+        contactsToUpsert.push(rc);
+      }
+    }
+    if (contactsToUpsert.length > 0) {
+      await putMany(STORES.CONTACTS, contactsToUpsert);
+      contactsChanged = true;
+    }
+    for (const delCid of remoteDeletedContacts) {
+      if (localContactById.has(delCid)) {
+        await deleteItem(STORES.CONTACTS, delCid);
+        contactsChanged = true;
+      }
+    }
+    if (contactsChanged) {
+      await app.reloadState();
+    }
+    remoteContactsSnapshot = JSON.stringify({
+      contacts: sanitizeContactsForGit(remoteContacts.contacts),
+      deletedIds: [...remoteDeletedContacts].sort()
+    });
+  }
+
+  // Phát hiện xem máy cục bộ có ca Service Log, FSCA/Troubleshooting, Installed Base HOẶC Danh bạ nào mới hơn GitHub không
   const remoteById = new Map(remote.logs.map((l) => [l.id, l]));
   const remoteByFp = new Map(remote.logs.map((l) => [logFingerprint(l), l]));
   const hasLocalLogsAhead = (app.state.serviceLogs || []).some((l) => {
@@ -597,14 +754,20 @@ export async function pullRemoteServiceLogs(app) {
     deletedIds: Array.from(new Set([...getDeletedIbIds(), ...remoteDeletedIb])).sort().slice(-200)
   });
   const hasLocalIbAhead = Boolean(remoteIbSnapshot) && localIbNowSnapshot !== remoteIbSnapshot;
-  const hasLocalAhead = hasLocalLogsAhead || hasLocalOverridesAhead || hasLocalIbAhead;
+  const localContactsNowSnapshot = JSON.stringify({
+    contacts: sanitizeContactsForGit(app.state.contacts || []),
+    deletedIds: Array.from(new Set([...getDeletedContactIds(), ...remoteDeletedContacts])).sort().slice(-300)
+  });
+  const hasLocalContactsAhead = Boolean(remoteContactsSnapshot) && localContactsNowSnapshot !== remoteContactsSnapshot;
+  const hasLocalAhead = hasLocalLogsAhead || hasLocalOverridesAhead || hasLocalIbAhead || hasLocalContactsAhead;
 
   const remoteCanonicalLogs = sanitizeLogsForGit(remote.logs);
   const remoteSnapshot = JSON.stringify({
     logs: remoteCanonicalLogs,
     deletedIds: Array.from(remoteDeleted).sort(),
     overrides: remoteOverridesSnapshot,
-    installedBase: remoteIbSnapshot
+    installedBase: remoteIbSnapshot,
+    contacts: remoteContactsSnapshot
   });
 
   return {
@@ -613,10 +776,12 @@ export async function pullRemoteServiceLogs(app) {
     deleted,
     overridesChanged,
     ibChanged,
+    contactsChanged,
     hasLocalAhead,
     remoteDeletedIds: Array.from(remoteDeleted),
     remoteDeletedTsIds: remoteDeletedTs,
     remoteDeletedIbIds: remoteDeletedIb,
+    remoteDeletedContactIds: remoteDeletedContacts,
     remoteSnapshot,
     total: (app.state.serviceLogs || []).length
   };
@@ -723,11 +888,15 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
     const ibItems = sanitizeInstalledBaseForGit(app.state.installedBase || []);
     const mergedDeletedIb = Array.from(new Set([...getDeletedIbIds(), ...(pullRes?.remoteDeletedIbIds || [])])).sort().slice(-200);
     const localIbStr = JSON.stringify({ items: ibItems, deletedIds: mergedDeletedIb });
+    const contactItems = sanitizeContactsForGit(app.state.contacts || []);
+    const mergedDeletedContacts = Array.from(new Set([...getDeletedContactIds(), ...(pullRes?.remoteDeletedContactIds || [])])).sort().slice(-300);
+    const localContactsStr = JSON.stringify({ contacts: contactItems, deletedIds: mergedDeletedContacts });
     const localSnapshot = JSON.stringify({
       logs,
       deletedIds: [...mergedDeleted].sort(),
       overrides: localOverridesStr,
-      installedBase: localIbStr
+      installedBase: localIbStr,
+      contacts: localContactsStr
     });
     if (!options.forcePush && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
       saveGitHubSyncConfig({ pendingSync: false, lastError: '' });
@@ -767,10 +936,21 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
       2
     ) + '\n';
 
+    // Danh bạ khách hàng LUÔN được mã hóa đầu cuối AES-256-GCM trước khi ghi lên GitHub để bảo vệ SĐT/Email cá nhân
+    const contactsJsonPayload =
+      JSON.stringify(
+        contactItems.length > 0 || mergedDeletedContacts.length > 0
+          ? await encryptContactsPayload({ contacts: contactItems, deletedIds: mergedDeletedContacts }, cfg.token, nowIso)
+          : { encrypted: false, updatedAt: nowIso, count: 0, deletedIds: [], contacts: [] },
+        null,
+        2
+      ) + '\n';
+
     const filesMap = {
       'data/service-logs.json': jsonPayload,
       'data/user-overrides.json': overridesJsonPayload,
       'data/installed-base.json': ibJsonPayload,
+      'data/customer-contacts.json': contactsJsonPayload,
       'js/data/seed-logs.js': buildSeedLogsJsSource(logs),
       'knowledge/service-logs-latest.md': buildServiceLogsOnlyMarkdown(logs)
     };
