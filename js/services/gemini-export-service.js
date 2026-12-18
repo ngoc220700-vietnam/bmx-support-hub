@@ -175,16 +175,37 @@ function renderClsiEucastMarkdown(breakpoints, intrinsicRules) {
   return lines.join('\n');
 }
 
-function renderLogsAndManualsMarkdown(serviceLogs, manuals) {
+function renderLogsAndManualsMarkdown(serviceLogs, manuals, installedBase = []) {
   const sortedLogs = [...(serviceLogs || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const sortedIb = [...(installedBase || [])].sort(
+    (a, b) => (a.customer || '').localeCompare(b.customer || '', 'vi') || (a.moduleName || '').localeCompare(b.moduleName || '')
+  );
+  const hospCount = new Set(sortedIb.map((x) => x.customer).filter(Boolean)).size;
   const lines = [
-    `# Nhật ký Ca xử lý (Service Logs) & Danh mục Thư viện Tài liệu Chính hãng (${(manuals || []).length} PDF)`,
+    `# Nhật ký Ca xử lý (Service Logs), Danh sách Máy Lắp Đặt (Installed Base) & Thư viện Tài liệu (${(manuals || []).length} PDF)`,
     `> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: ${formatDateTag()}`,
     `> Địa chỉ cổng web: ${LIVE_HUB_BASE_URL}`,
     '',
-    `## PHẦN 1: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — ${sortedLogs.length} CA)`,
+    `## PHẦN 1: DANH SÁCH KHÁCH HÀNG & MÁY LẮP ĐẶT (INSTALLED BASE — ${hospCount} BỆNH VIỆN / ${sortedIb.length} MÁY)`,
     ''
   ];
+
+  if (sortedIb.length === 0) {
+    lines.push('_Chưa có dữ liệu Installed Base._');
+    lines.push('');
+  } else {
+    lines.push('| STT | Bệnh viện / Đơn vị | Tỉnh | Hệ thống | Module | Phiên bản SW | S/N | Thẻ / Panel | Ghi chú |');
+    lines.push('|---|---|---|---|---|---|---|---|---|');
+    sortedIb.forEach((m, idx) => {
+      const prod = PRODUCT_MAP[m.productId]?.shortName || (m.productId === 'other' ? 'Stainer/Khác' : m.productId);
+      const clean = (v) => String(v || '-').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+      lines.push(`| ${idx + 1} | ${clean(m.customer)} | ${clean(m.province)} | ${clean(prod)} | ${clean(m.moduleName)} | ${clean(m.softwareVersion)} | ${clean(m.serialNumber)} | ${clean(m.cardsUsed)} | ${clean(m.notes)} |`);
+    });
+    lines.push('');
+  }
+
+  lines.push(`## PHẦN 2: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — ${sortedLogs.length} CA)`);
+  lines.push('');
 
   if (sortedLogs.length === 0) {
     lines.push('_Chưa có nhật ký Service Log nào._');
@@ -202,7 +223,7 @@ function renderLogsAndManualsMarkdown(serviceLogs, manuals) {
     }
   }
 
-  lines.push(`## PHẦN 2: DANH MỤC THƯ VIỆN MANUAL, SERVICE MANUAL & IFU HÓA CHẤT (${(manuals || []).length} TÀI LIỆU PDF)`);
+  lines.push(`## PHẦN 3: DANH MỤC THƯ VIỆN MANUAL, SERVICE MANUAL & IFU HÓA CHẤT (${(manuals || []).length} TÀI LIỆU PDF)`);
   lines.push('');
 
   const order = [...PRODUCTS.map((p) => ({ id: p.id, name: p.name })), { id: 'clsi_eucast', name: 'CLSI & EUCAST (Tiêu chuẩn Vi sinh)' }];
@@ -272,8 +293,8 @@ export function buildGeminiKnowledgeFiles(state) {
     },
     {
       fileName: '06_Service_Logs_va_Danh_Muc_PDF.md',
-      label: `Service Logs thực tế & Danh mục ${(state.manuals || []).length} Manual/IFU PDF`,
-      content: renderLogsAndManualsMarkdown(state.serviceLogs, state.manuals)
+      label: `Installed Base (${(state.installedBase || []).length} máy), Service Logs & Danh mục ${(state.manuals || []).length} PDF`,
+      content: renderLogsAndManualsMarkdown(state.serviceLogs, state.manuals, state.installedBase)
     }
   ];
 }

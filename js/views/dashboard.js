@@ -13,8 +13,9 @@ function formatNoticeChip(n) {
 }
 
 export function renderDashboard(container, app) {
-  const { troubleshooting, safetyNotices = [], manuals, serviceLogs, breakpoints, pdfPages } = app.state;
+  const { troubleshooting, safetyNotices = [], manuals, serviceLogs, installedBase = [], breakpoints, pdfPages } = app.state;
   const openLogs = serviceLogs.filter((l) => l.status !== 'resolved');
+  const uniqueHospitalsCount = new Set(installedBase.map((x) => x.customer).filter(Boolean)).size;
   const activeNotices = safetyNotices
     .filter((n) => n.status !== 'closed')
     .sort((a, b) => {
@@ -100,6 +101,7 @@ export function renderDashboard(container, app) {
         const ifuCount = mAll.filter((m) => m.category === 'reagent_ifu').length;
         const docCount = mAll.length - ifuCount;
         const snCount = safetyNotices.filter((s) => s.productId === p.id && s.status !== 'closed').length;
+        const ibCount = installedBase.filter((m) => m.productId === p.id).length;
         return `
           <div class="card product-card card-interactive" data-product-id="${p.id}" style="--prod-accent:${p.accent}; --prod-tint:${p.bgTint};">
             <div class="product-card-top">
@@ -130,8 +132,9 @@ export function renderDashboard(container, app) {
             `}
             <div class="product-metrics">
               <span><strong>${docCount}</strong> manual</span>
-              ${p.hasReagents ? `<span><strong style="color:#7C3AED;">${ifuCount}</strong> IFU reagent</span>` : '<span>Phần mềm</span>'}
+              ${p.hasReagents ? `<span><strong style="color:#7C3AED;">${ifuCount}</strong> IFU</span>` : '<span>Phần mềm</span>'}
               <span><strong style="${snCount > 0 ? 'color:var(--danger);' : ''}">${snCount}</strong> FSCA/CSN</span>
+              ${ibCount > 0 ? `<span><strong style="color:#0284C7;">${ibCount}</strong> máy lắp</span>` : ''}
             </div>
           </div>
         `;
@@ -184,6 +187,13 @@ export function renderDashboard(container, app) {
           <h3 style="margin:0; font-size:15.5px;">Truy cập nhanh chuyên môn</h3>
         </div>
         <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card card-interactive" data-nav="customers" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2);">
+            <div class="stat-icon" style="background:rgba(11,61,145,0.12); color:#0B3D91; width:38px; height:38px;">${icon('building', 20)}</div>
+            <div>
+              <strong style="display:block; font-size:14px;">Hồ sơ Bệnh viện &amp; Máy lắp đặt (${uniqueHospitalsCount} BV · ${installedBase.length} máy)</strong>
+              <span style="font-size:12.5px; color:var(--text-secondary);">Tra cứu cấu hình, phiên bản SW, số S/N theo từng bệnh viện — liên kết trực tiếp FSCA/CSN và Service Log.</span>
+            </div>
+          </div>
           <div class="card card-interactive" data-nav="clsi" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2);">
             <div class="stat-icon" style="background:rgba(5,150,105,0.14); color:#059669; width:38px; height:38px;">${icon('microscope', 20)}</div>
             <div>

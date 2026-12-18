@@ -22,6 +22,7 @@ import { renderTroubleshooting } from './views/troubleshooting.js';
 import { renderFscaCsn } from './views/fsca-csn.js';
 import { renderManuals } from './views/manuals.js';
 import { renderServiceLogs } from './views/service-logs.js';
+import { renderInstalledBase } from './views/installed-base.js';
 import { renderClsiEucast } from './views/clsi-eucast.js';
 import { renderAIAssistant } from './views/ai-assistant.js';
 import { renderSettings } from './views/settings.js';
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { id: 'fsca', label: 'FSCA & CSN', icon: 'alert', mobile: true },
   { id: 'manuals', label: 'Manual & IFU', icon: 'book', mobile: true },
   { id: 'clsi', label: 'CLSI & EUCAST', icon: 'microscope', mobile: true },
+  { id: 'customers', label: 'Khách hàng & Máy', icon: 'building', mobile: false },
   { id: 'logs', label: 'Service Logs', icon: 'clipboard', mobile: false },
   { id: 'ai', label: 'Trợ lý AI RAG', icon: 'sparkles', mobile: false },
   { id: 'settings', label: 'Cài đặt & Cloud', icon: 'settings', mobile: false }
@@ -57,6 +59,7 @@ const app = {
     manuals: [],
     pdfPages: [],
     serviceLogs: [],
+    installedBase: [],
     breakpoints: [],
     intrinsicRules: [],
     chatHistory: [],
@@ -127,8 +130,8 @@ const app = {
         } else if (p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) {
           showToast(`Đã đồng bộ +${p.added} ca Service Log mới từ thiết bị khác!`, 'info');
         }
-        if ((p && (p.added > 0 || p.updated > 0 || p.deleted > 0)) || res?.pushed?.ok) {
-          if (this.currentView === 'dashboard' || this.currentView === 'logs' || this.currentView === 'settings') {
+        if ((p && (p.added > 0 || p.updated > 0 || p.deleted > 0 || p.overridesChanged || p.ibChanged)) || res?.pushed?.ok) {
+          if (['dashboard', 'logs', 'customers', 'fsca', 'settings'].includes(this.currentView)) {
             this.navigate(this.currentView);
           }
         }
@@ -149,6 +152,7 @@ const app = {
       manuals,
       pdfPages,
       serviceLogs,
+      installedBase,
       breakpoints,
       intrinsicRules,
       chatHistory,
@@ -161,6 +165,7 @@ const app = {
       getAll(STORES.MANUALS),
       getAll(STORES.PDF_PAGES),
       getAll(STORES.SERVICE_LOGS),
+      getAll(STORES.INSTALLED_BASE),
       getAll(STORES.BREAKPOINTS),
       getAll(STORES.INTRINSIC_RULES),
       getAll(STORES.CHAT_HISTORY),
@@ -176,6 +181,7 @@ const app = {
       manuals,
       pdfPages,
       serviceLogs,
+      installedBase,
       breakpoints,
       intrinsicRules,
       chatHistory,
@@ -415,6 +421,7 @@ const app = {
       troubleshooting: this.state.troubleshooting.length,
       fsca: (this.state.safetyNotices || []).filter((n) => n.status !== 'closed').length,
       manuals: this.state.manuals.length,
+      customers: (this.state.installedBase || []).length,
       logs: this.state.serviceLogs.length,
       clsi: this.state.breakpoints.length
     };
@@ -488,6 +495,9 @@ const app = {
         break;
       case 'manuals':
         renderManuals(main, this, options);
+        break;
+      case 'customers':
+        renderInstalledBase(main, this, options);
         break;
       case 'logs':
         renderServiceLogs(main, this, options);
@@ -573,6 +583,22 @@ const app = {
           }
           const normQ = normalizeText(q);
           const rows = [];
+
+          // Installed Base (Bệnh viện & Máy lắp đặt)
+          for (const ib of this.state.installedBase || []) {
+            if (normalizeText(`${ib.customer} ${ib.province} ${ib.moduleName} ${ib.softwareVersion} ${ib.serialNumber} ${ib.notes}`).includes(normQ)) {
+              rows.push({
+                kind: 'Installed Base',
+                badge: 'badge-success',
+                title: `${ib.customer} — ${ib.moduleName}`,
+                sub: `${ib.province || ''}${ib.softwareVersion ? ` • SW: ${ib.softwareVersion}` : ''}${ib.serialNumber ? ` • S/N: ${ib.serialNumber}` : ''}`,
+                action: () => {
+                  close();
+                  this.navigate('customers', { query: ib.customer });
+                }
+              });
+            }
+          }
 
           // FSCA / CSN Safety Notices
           for (const sn of this.state.safetyNotices || []) {

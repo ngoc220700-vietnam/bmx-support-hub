@@ -21,6 +21,7 @@ import {
   buildUnifiedGeminiMarkdown,
   triggerTextDownload
 } from '../services/gemini-export-service.js';
+import { hospitalNamesMatch } from './installed-base.js';
 
 const JOB_TYPES = [
   'Troubleshooting',
@@ -166,7 +167,7 @@ function openPrintServiceReport(log) {
 }
 
 export function renderServiceLogs(container, app, options = {}) {
-  let query = '';
+  let query = options.query || '';
   let prodFilter = 'all';
   let modelFilter = 'all';
   let statusFilter = 'all';
@@ -199,7 +200,10 @@ export function renderServiceLogs(container, app, options = {}) {
         if (monthFilter !== 'all' && String(l.date || '').slice(0, 7) !== monthFilter) return false;
         if (!normQ) return true;
         const modName = getModelMeta(l.productId, l.modelId)?.name || '';
-        return normalizeText(`${l.customer} ${modName} ${l.serialNumber} ${l.summary} ${l.details} ${l.partsUsed} ${l.jobType}`).includes(normQ);
+        return (
+          normalizeText(`${l.customer} ${modName} ${l.serialNumber} ${l.summary} ${l.details} ${l.partsUsed} ${l.jobType}`).includes(normQ) ||
+          hospitalNamesMatch(l.customer, query)
+        );
       })
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
 
@@ -481,7 +485,7 @@ export function renderServiceLogs(container, app, options = {}) {
 
   draw();
 
-  if (options.openNewModal) {
+  if (options.openNewModal || options.openNew) {
     openLogModal(app, null, options.prefill || {}, draw);
   }
 }
@@ -542,10 +546,27 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
   const initProd = existing?.productId || prefill.productId || PRODUCTS[0].id;
   const initModel = existing?.modelId || prefill.modelId || '';
   const initJob = existing?.jobType || prefill.jobType || JOB_TYPES[0];
-  const knownCustomers = Array.from(new Set((app.state.serviceLogs || []).map((l) => String(l.customer || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
+  const knownCustomers = Array.from(
+    new Set([
+      ...(app.state.installedBase || []).map((m) => String(m.customer || '').trim()),
+      ...(app.state.serviceLogs || []).map((l) => String(l.customer || '').trim())
+    ].filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'vi'));
+  const ibMachines = [...(app.state.installedBase || [])].sort(
+    (a, b) => (a.customer || '').localeCompare(b.customer || '', 'vi') || (a.moduleName || '').localeCompare(b.moduleName || '')
+  );
 
   const bodyHTML = `
     <form id="log-form" class="form-grid">
+      ${!isEdit && ibMachines.length > 0 ? `
+        <div class="form-group full" style="background:var(--bg-subtle); padding:10px 12px; border-radius:10px; border:1px dashed var(--border-strong);">
+          <label style="color:var(--brand-primary); font-weight:700;">⚡ Chọn nhanh máy từ Installed Base (${ibMachines.length} máy) — tự điền Bệnh viện, Hệ thống, Model &amp; S/N</label>
+          <select class="select" id="log-ib-picker">
+            <option value="">— Hoặc tự nhập thủ công bên dưới —</option>
+            ${ibMachines.map((m) => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.customer)} (${escapeHTML(m.province || '')}) — ${escapeHTML(m.moduleName)} [${escapeHTML(m.softwareVersion || 'N/A')}]${m.serialNumber ? ` | S/N: ${escapeHTML(m.serialNumber)}` : ''}</option>`).join('')}
+          </select>
+        </div>
+      ` : ''}
       <div class="form-group">
         <label>Ngày xử lý *</label>
         <input type="date" class="input" name="date" required value="${escapeHTML(existing?.date || today)}" />
@@ -635,6 +656,24 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
       };
       syncModels(true);
       prodSel.addEventListener('change', () => syncModels(false));
+
+      // Chọn nhanh từ Installed Base -> tự điền Bệnh viện, Thiết bị, Model, S/N
+      root.querySelector('#log-ib-picker')?.addEventListener('change', (e) => {
+        const picked = ibMachines.find((x) => x.id === e.target.value);
+        if (!picked) return;
+        const custInp = root.querySelector('input[name="customer"]');
+        const snInp = root.querySelector('input[name="serialNumber"]');
+        const sumInp = root.querySelector('input[name="summary"]');
+        if (custInp) custInp.value = picked.customer || '';
+        if (snInp) snInp.value = picked.serialNumber || '';
+        if (picked.productId && PRODUCT_MAP[picked.productId]) {
+          prodSel.value = picked.productId;
+          syncModels(false);
+          if (picked.modelId) modelSel.value = picked.modelId;
+        } else if (sumInp && !sumInp.value.trim()) {
+          sumInp.value = `[${picked.moduleName}] `;
+        }
+      });
 
       const previewEl = root.querySelector('#log-img-preview');
       const renderThumbs = () => {

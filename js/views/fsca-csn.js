@@ -30,6 +30,7 @@ import {
   formatFileSize
 } from '../services/pdf-service.js';
 import { exportSafetyNoticeTrackingToXLSX } from '../services/excel-service.js';
+import { getAffectedHospitalsForNotice, hospitalNamesMatch } from './installed-base.js';
 
 const STATUS_META = {
   active: { label: 'Đang hiệu lực', badge: 'badge-info' },
@@ -181,7 +182,7 @@ export function renderFscaCsn(container, app, options = {}) {
             <p>Thử xóa bộ lọc hoặc bấm "Thêm thông báo FSCA / CSN" để lưu thư thông báo mới kèm file PDF.</p>
           </div>`
         : `<div class="ts-list">
-            ${filtered.map((n) => renderNoticeCard(n, app.state.manuals, expandedTrackingIds.has(n.id))).join('')}
+            ${filtered.map((n) => renderNoticeCard(n, app.state.manuals, expandedTrackingIds.has(n.id), app.state.installedBase || [])).join('')}
           </div>`
       }
     `;
@@ -430,6 +431,45 @@ export function renderFscaCsn(container, app, options = {}) {
       });
     });
 
+    // 1-click import affected hospitals from Installed Base into Customer Tracking
+    container.querySelectorAll('.btn-import-ib-track').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const notice = app.state.safetyNotices.find((x) => x.id === btn.dataset.id);
+        if (!notice) return;
+        const affected = getAffectedHospitalsForNotice(notice, app.state.installedBase || []);
+        const existing = notice.customerTracking || [];
+        const toAdd = affected
+          .filter((h) => !existing.some((c) => hospitalNamesMatch(c.customer, h.customer)))
+          .map((h) => ({
+            id: generateId('ct'),
+            customer: h.customer,
+            cardsUsed: h.machines
+              .map((m) => `${m.moduleName}${m.softwareVersion ? ` (${m.softwareVersion})` : ''}${m.cardsUsed ? ` · ${m.cardsUsed}` : ''}`)
+              .join('; '),
+            notified: false,
+            actionDone: false,
+            ackReceived: false,
+            ackDate: '',
+            note: h.province ? `Tỉnh: ${h.province} (${h.machines.length} máy)` : `${h.machines.length} máy`
+          }));
+        if (toAdd.length === 0) {
+          showToast('Tất cả bệnh viện phù hợp trong Installed Base đã có trong bảng theo dõi!', 'info');
+          return;
+        }
+        expandedTrackingIds.add(notice.id);
+        await putItem(STORES.SAFETY_NOTICES, {
+          ...notice,
+          customerTracking: [...existing, ...toAdd],
+          userModified: true,
+          updatedAt: new Date().toISOString()
+        });
+        await app.reloadState();
+        draw();
+        showToast(`Đã nạp ${toAdd.length} bệnh viện bị ảnh hưởng từ Installed Base!`, 'success');
+        scheduleAutoSync(app, { reason: `Import ${toAdd.length} Installed Base hospitals -> ${notice.refNumber}` });
+      });
+    });
+
     // Export customer tracking to Excel
     container.querySelectorAll('.btn-export-sn-xlsx').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -486,7 +526,7 @@ export function renderFscaCsn(container, app, options = {}) {
   }
 }
 
-function renderNoticeCard(n, manuals, isTrackingOpen) {
+function renderNoticeCard(n, manuals, isTrackingOpen, installedBase = []) {
   const typeMeta = NOTICE_TYPES.find((t) => t.id === n.type) || NOTICE_TYPES[0];
   const statusMeta = STATUS_META[n.status] || STATUS_META.active;
   const prod = n.productId === 'all'
@@ -497,6 +537,9 @@ function renderNoticeCard(n, manuals, isTrackingOpen) {
   const dueBadge = getDueStatus(n.dueDate, n.status);
   const custList = n.customerTracking || [];
   const ackDone = custList.filter((c) => c.ackReceived).length;
+  const affectedHospitals = getAffectedHospitalsForNotice(n, installedBase);
+  const totalAffectedMachines = affectedHospitals.reduce((s, h) => s + h.machines.length, 0);
+  const missingIbCount = affectedHospitals.filter((h) => !custList.some((c) => hospitalNamesMatch(c.customer, h.customer))).length;
 
   const modelBadges = n.productId !== 'all'
     ? inferItemModelIds(n).map((mid) => getModelMeta(n.productId, mid)).filter(Boolean)
@@ -622,7 +665,11 @@ function renderNoticeCard(n, manuals, isTrackingOpen) {
             </span>
             <span style="font-size:11.5px; color:var(--text-muted); margin-left:4px;">${isTrackingOpen ? '▲ Thu gọn' : '▼ Mở rộng'}</span>
           </button>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${affectedHospitals.length > 0
+              ? `<span class="badge badge-info" title="Tự động đối chiếu từ danh sách Installed Base">${icon('building', 12)} ${affectedHospitals.length} BV (${totalAffectedMachines} máy) phù hợp</span>`
+              : `<span class="badge badge-neutral" title="Không có máy nào trong Installed Base thuộc Model này">0 BV đang phụ trách</span>`}
+            ${missingIbCount > 0 ? `<button class="btn btn-secondary btn-sm btn-import-ib-track" data-id="${n.id}" style="color:var(--brand-primary); border-color:var(--brand-primary);" title="Nạp tự động các bệnh viện có dòng máy này từ Installed Base">${icon('building', 14)} + Nạp ${missingIbCount} BV từ Install Base</button>` : ''}
             <button class="btn btn-secondary btn-sm btn-export-sn-xlsx" data-id="${n.id}">${icon('download', 14)} Xuất Excel</button>
             <button class="btn btn-primary btn-sm btn-add-cust-track" data-id="${n.id}">${icon('plus', 14)} Thêm khách hàng</button>
           </div>
@@ -821,11 +868,13 @@ function openSafetyNoticeModal(app, existing, onSaved) {
 }
 
 function openCustomerTrackModal(app, notice, existingCust, onSaved) {
+  const ibHospitals = Array.from(new Set((app.state.installedBase || []).map((x) => x.customer).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
   const bodyHTML = `
     <form id="ct-form" class="form-grid">
       <div class="form-group full">
         <label>Tên Bệnh viện / Phòng xét nghiệm *</label>
-        <input class="input" name="customer" required placeholder="VD: BV Chợ Rẫy - Khoa Vi sinh" value="${escapeHTML(existingCust?.customer || '')}" />
+        <input class="input" name="customer" list="ct-ib-hospitals" required placeholder="VD: Bệnh viện Đà Nẵng" value="${escapeHTML(existingCust?.customer || '')}" />
+        <datalist id="ct-ib-hospitals">${ibHospitals.map((h) => `<option value="${escapeHTML(h)}"></option>`).join('')}</datalist>
       </div>
       <div class="form-group full">
         <label>Mã thẻ / Lot / Số Serial bị ảnh hưởng</label>

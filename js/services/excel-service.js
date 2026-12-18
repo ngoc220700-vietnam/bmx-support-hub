@@ -223,3 +223,30 @@ export function exportSafetyNoticeTrackingToXLSX(notice, productMap) {
   const safeRef = (notice.refNumber || 'FSCA').replace(/[^a-zA-Z0-9_-]/g, '_');
   window.XLSX.writeFile(wb, `bMX_Tracking_${safeRef}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
+export function exportInstalledBaseToXLSX(items, productMap) {
+  if (!window.XLSX) {
+    throw new Error('Thư viện SheetJS chưa sẵn sàng.');
+  }
+  const rows = (items || []).map((item, idx) => {
+    const prod = productMap[item.productId];
+    const mod = (prod?.models || []).find((m) => m.id === item.modelId);
+    return {
+      STT: idx + 1,
+      'Bệnh viện / Đơn vị': item.customer || '',
+      'Tỉnh / Thành phố': item.province || '',
+      'Hệ thống': prod?.shortName || (item.productId === 'other' ? 'Thiết bị nhuộm / Khác' : item.productId),
+      'Model': mod?.shortName || '',
+      'Module': item.moduleName || '',
+      'Phiên bản phần mềm (SW)': item.softwareVersion || '',
+      'Số Serial (S/N)': item.serialNumber || '',
+      'Thẻ AST / Panel hay dùng': item.cardsUsed || '',
+      'APP phụ trách': item.owner || 'Bảo Ngọc',
+      'Ghi chú': item.notes || ''
+    };
+  });
+  const ws = window.XLSX.utils.json_to_sheet(rows);
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, 'InstalledBase');
+  window.XLSX.writeFile(wb, `bMX_Installed_Base_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}

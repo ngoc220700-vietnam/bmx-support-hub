@@ -11,6 +11,7 @@ import {
 const STORAGE_KEY = 'bmx_hub_github_sync_v1';
 const DELETED_KEY = 'bmx_hub_deleted_logs_v1';
 const DELETED_TS_KEY = 'bmx_hub_deleted_ts_v1';
+const DELETED_IB_KEY = 'bmx_hub_deleted_ib_v1';
 
 export const DEFAULT_GITHUB_SYNC_CONFIG = {
   owner: 'ngoc220700-vietnam',
@@ -183,6 +184,29 @@ export function unrecordDeletedTsId(id) {
   localStorage.setItem(DELETED_TS_KEY, JSON.stringify(next));
 }
 
+export function getDeletedIbIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_IB_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordDeletedIbId(id) {
+  if (!id) return;
+  const set = new Set(getDeletedIbIds());
+  set.add(String(id));
+  localStorage.setItem(DELETED_IB_KEY, JSON.stringify(Array.from(set).slice(-200)));
+}
+
+export function unrecordDeletedIbId(id) {
+  if (!id) return;
+  const next = getDeletedIbIds().filter((x) => x !== String(id));
+  localStorage.setItem(DELETED_IB_KEY, JSON.stringify(next));
+}
+
 function ghHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
@@ -282,6 +306,26 @@ function buildSeedLogsJsSource(logs) {
     `// Nhật ký ca xử lý thực tế (Service Logs) — tự động đồng bộ từ bMX Support Hub\n\n` +
     `export const SEED_SERVICE_LOGS = ${JSON.stringify(logs, null, 2)};\n`
   );
+}
+
+function sanitizeInstalledBaseForGit(items) {
+  return [...(items || [])]
+    .filter((x) => x && x.id)
+    .map((x) => ({
+      id: String(x.id),
+      customer: String(x.customer || '').trim(),
+      province: String(x.province || '').trim(),
+      productId: String(x.productId || 'other').trim(),
+      modelId: String(x.modelId || '').trim(),
+      moduleName: String(x.moduleName || '').trim(),
+      softwareVersion: String(x.softwareVersion || '').trim(),
+      serialNumber: String(x.serialNumber || '').trim(),
+      cardsUsed: String(x.cardsUsed || '').trim(),
+      owner: String(x.owner || 'Bảo Ngọc').trim(),
+      notes: String(x.notes || '').trim(),
+      updatedAt: String(x.updatedAt || '2026-12-18T04:10:00Z')
+    }))
+    .sort((a, b) => (a.id || '').localeCompare(b.id || ''));
 }
 
 async function fetchRemoteJsonFile(cfg, repoPath) {
@@ -498,7 +542,46 @@ export async function pullRemoteServiceLogs(app) {
     remoteOverridesSnapshot = JSON.stringify(normRemoteOv);
   }
 
-  // Phát hiện xem máy cục bộ có ca Service Log HOẶC FSCA/Troubleshooting tùy chỉnh nào mới hơn GitHub không
+  // Kéo thêm data/installed-base.json (danh sách Khách hàng & Máy lắp đặt 2 chiều)
+  const remoteIb = await fetchRemoteJsonFile(cfg, 'data/installed-base.json');
+  let ibChanged = false;
+  let remoteDeletedIb = [];
+  let remoteIbSnapshot = '';
+
+  if (remoteIb && Array.isArray(remoteIb.items)) {
+    const localIb = app.state.installedBase || [];
+    const localIbById = new Map(localIb.map((x) => [x.id, x]));
+    const localDelIb = new Set(getDeletedIbIds());
+    remoteDeletedIb = Array.isArray(remoteIb.deletedIds) ? remoteIb.deletedIds : [];
+    const ibToUpsert = [];
+
+    for (const rItem of remoteIb.items) {
+      if (!rItem?.id || localDelIb.has(rItem.id)) continue;
+      const cur = localIbById.get(rItem.id);
+      if (!cur || String(rItem.updatedAt || '') > String(cur.updatedAt || '')) {
+        ibToUpsert.push(rItem);
+      }
+    }
+    if (ibToUpsert.length > 0) {
+      await putMany(STORES.INSTALLED_BASE, ibToUpsert);
+      ibChanged = true;
+    }
+    for (const delIbId of remoteDeletedIb) {
+      if (localIbById.has(delIbId)) {
+        await deleteItem(STORES.INSTALLED_BASE, delIbId);
+        ibChanged = true;
+      }
+    }
+    if (ibChanged) {
+      await app.reloadState();
+    }
+    remoteIbSnapshot = JSON.stringify({
+      items: sanitizeInstalledBaseForGit(remoteIb.items),
+      deletedIds: [...remoteDeletedIb].sort()
+    });
+  }
+
+  // Phát hiện xem máy cục bộ có ca Service Log, FSCA/Troubleshooting HOẶC Installed Base nào mới hơn GitHub không
   const remoteById = new Map(remote.logs.map((l) => [l.id, l]));
   const remoteByFp = new Map(remote.logs.map((l) => [logFingerprint(l), l]));
   const hasLocalLogsAhead = (app.state.serviceLogs || []).some((l) => {
@@ -509,13 +592,19 @@ export async function pullRemoteServiceLogs(app) {
   const localOvNow = buildLocalOverridesPayload(app, remoteDeletedTs);
   const localOvSnapshot = JSON.stringify(localOvNow);
   const hasLocalOverridesAhead = Boolean(remoteOverridesSnapshot) && localOvSnapshot !== remoteOverridesSnapshot;
-  const hasLocalAhead = hasLocalLogsAhead || hasLocalOverridesAhead;
+  const localIbNowSnapshot = JSON.stringify({
+    items: sanitizeInstalledBaseForGit(app.state.installedBase || []),
+    deletedIds: Array.from(new Set([...getDeletedIbIds(), ...remoteDeletedIb])).sort().slice(-200)
+  });
+  const hasLocalIbAhead = Boolean(remoteIbSnapshot) && localIbNowSnapshot !== remoteIbSnapshot;
+  const hasLocalAhead = hasLocalLogsAhead || hasLocalOverridesAhead || hasLocalIbAhead;
 
   const remoteCanonicalLogs = sanitizeLogsForGit(remote.logs);
   const remoteSnapshot = JSON.stringify({
     logs: remoteCanonicalLogs,
     deletedIds: Array.from(remoteDeleted).sort(),
-    overrides: remoteOverridesSnapshot
+    overrides: remoteOverridesSnapshot,
+    installedBase: remoteIbSnapshot
   });
 
   return {
@@ -523,9 +612,11 @@ export async function pullRemoteServiceLogs(app) {
     updated,
     deleted,
     overridesChanged,
+    ibChanged,
     hasLocalAhead,
     remoteDeletedIds: Array.from(remoteDeleted),
     remoteDeletedTsIds: remoteDeletedTs,
+    remoteDeletedIbIds: remoteDeletedIb,
     remoteSnapshot,
     total: (app.state.serviceLogs || []).length
   };
@@ -629,10 +720,14 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
     const mergedDeleted = Array.from(new Set([...getDeletedLogIds(), ...(pullRes?.remoteDeletedIds || [])])).slice(-200);
     const localOverrides = buildLocalOverridesPayload(app, pullRes?.remoteDeletedTsIds || []);
     const localOverridesStr = JSON.stringify(localOverrides);
+    const ibItems = sanitizeInstalledBaseForGit(app.state.installedBase || []);
+    const mergedDeletedIb = Array.from(new Set([...getDeletedIbIds(), ...(pullRes?.remoteDeletedIbIds || [])])).sort().slice(-200);
+    const localIbStr = JSON.stringify({ items: ibItems, deletedIds: mergedDeletedIb });
     const localSnapshot = JSON.stringify({
       logs,
       deletedIds: [...mergedDeleted].sort(),
-      overrides: localOverridesStr
+      overrides: localOverridesStr,
+      installedBase: localIbStr
     });
     if (!options.forcePush && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
       saveGitHubSyncConfig({ pendingSync: false, lastError: '' });
@@ -661,9 +756,21 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
       2
     ) + '\n';
 
+    const ibJsonPayload = JSON.stringify(
+      {
+        updatedAt: nowIso,
+        count: ibItems.length,
+        deletedIds: mergedDeletedIb,
+        items: ibItems
+      },
+      null,
+      2
+    ) + '\n';
+
     const filesMap = {
       'data/service-logs.json': jsonPayload,
       'data/user-overrides.json': overridesJsonPayload,
+      'data/installed-base.json': ibJsonPayload,
       'js/data/seed-logs.js': buildSeedLogsJsSource(logs),
       'knowledge/service-logs-latest.md': buildServiceLogsOnlyMarkdown(logs)
     };
