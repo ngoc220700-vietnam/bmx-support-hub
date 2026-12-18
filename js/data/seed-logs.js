@@ -2,6 +2,23 @@
 
 export const SEED_SERVICE_LOGS = [
   {
+    "id": "log-mxsxmeex-ajner",
+    "date": "2026-12-18",
+    "productId": "vitek2",
+    "modelId": "v2-compact",
+    "customer": "Bệnh viện Đa khoa khu vực miền núi phía Bắc Quảng Nam",
+    "serialNumber": "",
+    "jobType": "Troubleshooting",
+    "status": "resolved",
+    "summary": "Vệ sinh máy",
+    "details": "",
+    "partsUsed": "",
+    "durationHours": 1,
+    "images": [],
+    "createdAt": "2026-12-18T11:55:52.569Z",
+    "updatedAt": "2026-12-18T11:55:52.569Z"
+  },
+  {
     "id": "log-20261211-bvmnqn-card",
     "date": "2026-12-11",
     "productId": "vitek2",

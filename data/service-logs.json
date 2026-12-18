@@ -1,12 +1,29 @@
 {
-  "updatedAt": "2026-12-18T05:49:40.440Z",
-  "count": 6,
+  "updatedAt": "2026-12-18T11:55:55.556Z",
+  "count": 7,
   "deletedIds": [
     "log-mxiibatn-vimud",
     "log-mxh0y3yd-l2i20",
     "log-mxh0xrjx-uqv0a"
   ],
   "logs": [
+    {
+      "id": "log-mxsxmeex-ajner",
+      "date": "2026-12-18",
+      "productId": "vitek2",
+      "modelId": "v2-compact",
+      "customer": "Bệnh viện Đa khoa khu vực miền núi phía Bắc Quảng Nam",
+      "serialNumber": "",
+      "jobType": "Troubleshooting",
+      "status": "resolved",
+      "summary": "Vệ sinh máy",
+      "details": "",
+      "partsUsed": "",
+      "durationHours": 1,
+      "images": [],
+      "createdAt": "2026-12-18T11:55:52.569Z",
+      "updatedAt": "2026-12-18T11:55:52.569Z"
+    },
     {
       "id": "log-20261211-bvmnqn-card",
       "date": "2026-12-11",

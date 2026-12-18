@@ -1,7 +1,9 @@
 # Nhật ký ca xử lý bệnh viện mới nhất (Service Logs — bMX Support Hub)
-> Tự động đồng bộ từ ứng dụng bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18 05:49 UTC
-> Tổng số ca: **6** | Nguồn live: https://ngoc220700-vietnam.github.io/bmx-support-hub/knowledge/service-logs-latest.md
+> Tự động đồng bộ từ ứng dụng bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18 11:55 UTC
+> Tổng số ca: **7** | Nguồn live: https://ngoc220700-vietnam.github.io/bmx-support-hub/knowledge/service-logs-latest.md
 
+- **2026-12-18** | **Bệnh viện Đa khoa khu vực miền núi phía Bắc Quảng Nam** | VITEK® 2 / COMPACT PRO (VITEK® 2 Compact) | Troubleshooting | Trạng thái: resolved | Thời lượng: 1h
+  - **Sự cố:** Vệ sinh máy
 - **2026-12-11** | **BV Miền Núi Phía Bắc Quảng Nam** | VITEK® 2 / COMPACT PRO | Troubleshooting | Trạng thái: resolved | Thời lượng: 1h
   - **Sự cố:** Lỗi Card Terminated
   - **Chi tiết xử lý:** Nhờ KS hướng dẫn vệ sinh máy
