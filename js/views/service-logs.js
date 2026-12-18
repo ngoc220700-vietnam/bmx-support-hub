@@ -1,4 +1,6 @@
 // Nhật ký ca xử lý / Service Log theo khách hàng, số Serial & thiết bị
+// Hỗ trợ: Chụp/đính kèm ảnh hiện trường, Lọc theo Bệnh viện & Tháng, Thống kê giờ hỗ trợ,
+// In / Lưu PDF Biên bản hỗ trợ, Tạo nhanh từ mã lỗi Troubleshooting & Tự động đồng bộ 2 chiều GitHub Pages / Gemini.
 
 import { PRODUCTS, PRODUCT_MAP, getProductModels, getModelMeta } from '../data/products.js';
 import { icon } from '../components/icons.js';
@@ -29,11 +31,147 @@ const JOB_TYPES = [
   'Software / LIS Update'
 ];
 
-export function renderServiceLogs(container, app) {
+async function compressLogImage(file, maxWidth = 900) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function openPrintServiceReport(log) {
+  const prod = PRODUCT_MAP[log.productId]?.name || log.productId;
+  const mod = getModelMeta(log.productId, log.modelId)?.name || '';
+  const statusVi =
+    log.status === 'resolved'
+      ? 'Đã hoàn thành'
+      : log.status === 'waiting_parts'
+      ? 'Chờ linh kiện'
+      : 'Đang xử lý';
+  const imgs = Array.isArray(log.images) ? log.images : [];
+
+  const reportHTML = `
+    <div id="printable-service-report" style="font-family:system-ui,-apple-system,sans-serif; color:#0F172A; line-height:1.6;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0B3D91; padding-bottom:12px; margin-bottom:16px;">
+        <div>
+          <div style="font-size:18px; font-weight:800; color:#0B3D91;">BIÊN BẢN HỖ TRỢ KỸ THUẬT (SERVICE REPORT)</div>
+          <div style="font-size:12.5px; color:#475569;">bMX Clinical &amp; Field Support Hub — bioMérieux Systems</div>
+        </div>
+        <div style="text-align:right; font-size:12.5px; color:#334155;">
+          <div><strong>Ngày:</strong> ${escapeHTML(log.date || '')}</div>
+          <div><strong>Trạng thái:</strong> ${escapeHTML(statusVi)}</div>
+        </div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:13.5px;">
+        <tr>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; width:28%; font-weight:700;">Bệnh viện / Đơn vị</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1;" colspan="3"><strong>${escapeHTML(log.customer || '—')}</strong></td>
+        </tr>
+        <tr>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700;">Hệ thống / Model</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1;">${escapeHTML(prod)}${mod ? ` (${escapeHTML(mod)})` : ''}</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; width:20%; font-weight:700;">Số Serial (S/N)</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; font-family:monospace;">${escapeHTML(log.serialNumber || 'N/A')}</td>
+        </tr>
+        <tr>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700;">Loại công việc</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1;">${escapeHTML(log.jobType || 'Troubleshooting')}</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700;">Thời lượng</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1;">${Number(log.durationHours) || 0} giờ</td>
+        </tr>
+        <tr>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700;">Linh kiện sử dụng</td>
+          <td style="padding:7px 10px; border:1px solid #CBD5E1;" colspan="3">${escapeHTML(log.partsUsed || 'Không sử dụng')}</td>
+        </tr>
+      </table>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:700; font-size:13.5px; color:#0B3D91; margin-bottom:4px;">1. Tóm tắt sự cố / Yêu cầu</div>
+        <div style="padding:10px 12px; border:1px solid #CBD5E1; border-radius:6px; background:#F8FAFC; font-size:13.5px;">${escapeHTML(log.summary || '—')}</div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-weight:700; font-size:13.5px; color:#0B3D91; margin-bottom:4px;">2. Chi tiết kiểm tra &amp; Thao tác xử lý</div>
+        <div style="padding:10px 12px; border:1px solid #CBD5E1; border-radius:6px; min-height:70px; white-space:pre-line; font-size:13.5px;">${escapeHTML(log.details || '—')}</div>
+      </div>
+
+      ${imgs.length > 0 ? `
+        <div style="margin-bottom:14px;">
+          <div style="font-weight:700; font-size:13.5px; color:#0B3D91; margin-bottom:6px;">3. Hình ảnh hiện trường (${imgs.length} ảnh)</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            ${imgs.map((src) => `<img src="${src}" style="max-width:240px; max-height:190px; border-radius:6px; border:1px solid #CBD5E1; object-fit:cover;" />`).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:26px; text-align:center; font-size:13px;">
+        <div>
+          <strong>ĐẠI DIỆN KHOA XÉT NGHIỆM</strong>
+          <div style="color:#64748B; font-size:11.5px;">(Ký, ghi rõ họ tên)</div>
+          <div style="height:56px;"></div>
+        </div>
+        <div>
+          <strong>KỸ SƯ HỖ TRỢ KỸ THUẬT</strong>
+          <div style="color:#64748B; font-size:11.5px;">(Ký, ghi rõ họ tên)</div>
+          <div style="height:56px;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: `Biên bản hỗ trợ — ${log.customer} (${log.date})`,
+    size: 'lg',
+    bodyHTML: `
+      <div style="background:#FFFFFF; padding:18px; border-radius:10px; border:1px solid var(--border-subtle);">
+        ${reportHTML}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="sr-close-btn">Đóng</button>
+        <button type="button" class="btn btn-primary" id="sr-print-btn">${icon('download', 15)} In / Lưu thành PDF</button>
+      </div>
+    `,
+    onMount: (root, close) => {
+      root.querySelector('#sr-close-btn')?.addEventListener('click', close);
+      root.querySelector('#sr-print-btn')?.addEventListener('click', () => {
+        const w = window.open('', '_blank', 'width=900,height=720');
+        if (!w) {
+          window.print();
+          return;
+        }
+        w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"/><title>Service Report - ${escapeHTML(log.customer)} (${escapeHTML(log.date)})</title><style>@page{margin:14mm;}body{margin:0;padding:12px;}</style></head><body>${reportHTML}</body></html>`);
+        w.document.close();
+        setTimeout(() => {
+          w.focus();
+          w.print();
+        }, 250);
+      });
+    }
+  });
+}
+
+export function renderServiceLogs(container, app, options = {}) {
   let query = '';
   let prodFilter = 'all';
   let modelFilter = 'all';
   let statusFilter = 'all';
+  let customerFilter = 'all';
+  let monthFilter = 'all'; // 'all' | 'YYYY-MM'
 
   const draw = () => {
     const logs = app.state.serviceLogs || [];
@@ -45,23 +183,35 @@ export function renderServiceLogs(container, app) {
       modelFilter = 'all';
     }
 
+    const uniqueCustomers = Array.from(new Set(logs.map((l) => String(l.customer || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
+    const uniqueMonths = Array.from(new Set(logs.map((l) => String(l.date || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))).sort((a, b) => b.localeCompare(a));
+
+    if (customerFilter !== 'all' && !uniqueCustomers.includes(customerFilter)) customerFilter = 'all';
+    if (monthFilter !== 'all' && !uniqueMonths.includes(monthFilter)) monthFilter = 'all';
+
     const byProdLogs = logs.filter((l) => prodFilter === 'all' || l.productId === prodFilter);
 
     const filtered = byProdLogs
       .filter((l) => {
         if (modelFilter !== 'all' && l.modelId !== modelFilter) return false;
         if (statusFilter !== 'all' && l.status !== statusFilter) return false;
+        if (customerFilter !== 'all' && String(l.customer || '').trim() !== customerFilter) return false;
+        if (monthFilter !== 'all' && String(l.date || '').slice(0, 7) !== monthFilter) return false;
         if (!normQ) return true;
         const modName = getModelMeta(l.productId, l.modelId)?.name || '';
         return normalizeText(`${l.customer} ${modName} ${l.serialNumber} ${l.summary} ${l.details} ${l.partsUsed} ${l.jobType}`).includes(normQ);
       })
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
 
+    const totalHours = Math.round(filtered.reduce((s, l) => s + (Number(l.durationHours) || 0), 0) * 10) / 10;
+    const resolvedCnt = filtered.filter((l) => l.status === 'resolved').length;
+    const openCnt = filtered.length - resolvedCnt;
+
     container.innerHTML = `
       <div class="page-header">
         <div>
           <h1>Nhật ký ca xử lý (Service Logs)</h1>
-          <p>Lưu lịch sử hỗ trợ kỹ thuật, bảo dưỡng PM, linh kiện thay thế theo từng bệnh viện và số Serial máy.</p>
+          <p>Lưu lịch sử hỗ trợ kỹ thuật, ảnh chụp hiện trường, bảo dưỡng PM, biên bản PDF &amp; tự đồng bộ đa thiết bị.</p>
         </div>
         <div class="header-actions">
           <button class="btn btn-secondary" id="btn-export-logs">${icon('download', 16)} Xuất Excel (.xlsx)</button>
@@ -76,12 +226,12 @@ export function renderServiceLogs(container, app) {
             <span class="badge ${ghCfg.autoSync ? 'badge-success' : 'badge-neutral'}" style="margin:0 4px;">${ghCfg.autoSync ? 'ĐANG BẬT' : 'Thủ công'}</span>
             ${ghCfg.lastSyncedAt
               ? `• Lần cuối: <strong>${escapeHTML(new Date(ghCfg.lastSyncedAt).toLocaleString('vi-VN'))}</strong> ${ghCfg.lastCommitSha ? `(<code class="mono">${escapeHTML(ghCfg.lastCommitSha)}</code>)` : ''}`
-              : '• Sẵn sàng đẩy toàn bộ Service Logs lên GitHub Pages & URL Gemini'}
+              : '• Sẵn sàng đẩy toàn bộ Service Logs, tiến độ FSCA & Mã lỗi tự thêm lên GitHub'}
             ${ghCfg.pendingSync ? `<span class="badge badge-warning" style="margin-left:6px;">Đang chờ đồng bộ</span>` : ''}
             ${ghCfg.lastError ? `<div style="color:var(--danger); font-size:12px; margin-top:2px;">Lỗi gần nhất: ${escapeHTML(ghCfg.lastError)}</div>` : ''}
           ` : `
             <strong style="color:var(--text-primary);">${icon('cloud', 14)} Chưa bật Tự động đồng bộ GitHub Pages &amp; Gemini trên trình duyệt này</strong><br/>
-            <span>Dán GitHub Token 1 lần duy nhất trong <strong>Cài đặt &amp; Cloud</strong> để mỗi khi bạn nhập/sửa ca mới sẽ tự động sao lưu lên GitHub Pages và cập nhật file cho Gemini.</span>
+            <span>Dán Mã ghép nối <code>bmx-sync:...</code> 1 lần trong <strong>Cài đặt &amp; Cloud</strong> để tự đồng bộ Service Logs, FSCA &amp; Mã lỗi trên mọi thiết bị.</span>
           `}
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:7px;">
@@ -95,16 +245,43 @@ export function renderServiceLogs(container, app) {
         </div>
       </div>
 
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div class="card" style="padding:9px 14px; display:flex; align-items:center; gap:8px; flex:1; min-width:140px;">
+          <span style="font-size:12px; color:var(--text-muted);">Số ca hiển thị</span>
+          <strong style="font-size:18px; color:var(--brand-primary); margin-left:auto;">${filtered.length}</strong>
+        </div>
+        <div class="card" style="padding:9px 14px; display:flex; align-items:center; gap:8px; flex:1; min-width:140px;">
+          <span style="font-size:12px; color:var(--text-muted);">Tổng giờ hỗ trợ</span>
+          <strong style="font-size:18px; color:#0284C7; margin-left:auto;">${totalHours}h</strong>
+        </div>
+        <div class="card" style="padding:9px 14px; display:flex; align-items:center; gap:8px; flex:1; min-width:140px;">
+          <span style="font-size:12px; color:var(--text-muted);">Đã hoàn thành</span>
+          <strong style="font-size:18px; color:#059669; margin-left:auto;">${resolvedCnt}</strong>
+        </div>
+        <div class="card" style="padding:9px 14px; display:flex; align-items:center; gap:8px; flex:1; min-width:140px;">
+          <span style="font-size:12px; color:var(--text-muted);">Đang mở / Chờ LK</span>
+          <strong style="font-size:18px; color:${openCnt > 0 ? '#D97706' : 'var(--text-muted)'}; margin-left:auto;">${openCnt}</strong>
+        </div>
+      </div>
+
       <div class="filter-bar">
         <div class="search-box">
           ${icon('search', 16)}
           <input type="text" class="input" id="log-search" placeholder="Tìm theo tên bệnh viện, số Serial, mô tả lỗi, linh kiện..." value="${escapeHTML(query)}" />
         </div>
-        <select class="select" id="log-prod-filter" style="width:185px;">
+        <select class="select" id="log-cust-filter" style="width:190px;">
+          <option value="all">Tất cả Bệnh viện (${uniqueCustomers.length})</option>
+          ${uniqueCustomers.map((c) => `<option value="${escapeHTML(c)}" ${customerFilter === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+        </select>
+        <select class="select" id="log-month-filter" style="width:145px;">
+          <option value="all">Mọi tháng</option>
+          ${uniqueMonths.map((m) => `<option value="${escapeHTML(m)}" ${monthFilter === m ? 'selected' : ''}>Tháng ${escapeHTML(m.slice(5))}/${escapeHTML(m.slice(0, 4))}</option>`).join('')}
+        </select>
+        <select class="select" id="log-prod-filter" style="width:165px;">
           <option value="all">Tất cả 7 thiết bị</option>
           ${PRODUCTS.map((p) => `<option value="${p.id}" ${prodFilter === p.id ? 'selected' : ''}>${escapeHTML(p.shortName)}</option>`).join('')}
         </select>
-        <select class="select" id="log-status-filter" style="width:170px;">
+        <select class="select" id="log-status-filter" style="width:155px;">
           <option value="all">Mọi trạng thái</option>
           <option value="in_progress" ${statusFilter === 'in_progress' ? 'selected' : ''}>Đang xử lý</option>
           <option value="waiting_parts" ${statusFilter === 'waiting_parts' ? 'selected' : ''}>Chờ linh kiện</option>
@@ -146,6 +323,14 @@ export function renderServiceLogs(container, app) {
       }
     });
 
+    container.querySelector('#log-cust-filter').addEventListener('change', (e) => {
+      customerFilter = e.target.value;
+      draw();
+    });
+    container.querySelector('#log-month-filter').addEventListener('change', (e) => {
+      monthFilter = e.target.value;
+      draw();
+    });
     container.querySelector('#log-prod-filter').addEventListener('change', (e) => {
       prodFilter = e.target.value;
       modelFilter = 'all';
@@ -162,7 +347,7 @@ export function renderServiceLogs(container, app) {
       draw();
     });
 
-    container.querySelector('#btn-new-log').addEventListener('click', () => openLogModal(app, null, draw));
+    container.querySelector('#btn-new-log').addEventListener('click', () => openLogModal(app, null, {}, draw));
 
     container.querySelector('#btn-gh-open-settings')?.addEventListener('click', () => {
       app.navigate('settings');
@@ -179,7 +364,7 @@ export function renderServiceLogs(container, app) {
           forcePush: true
         });
         if (res?.ok) {
-          showToast(`Đã đồng bộ ${res.count} Service Logs lên GitHub Pages & file Gemini (${res.sha})!`, 'success', 4500);
+          showToast(`Đã đồng bộ ${res.count} Service Logs, FSCA & Mã lỗi lên GitHub Pages (${res.sha})!`, 'success', 4500);
         } else if (res?.queued) {
           showToast('Đang ngoại tuyến hoặc đang bận — đã đưa vào hàng đợi tự đồng bộ.', 'info');
         }
@@ -223,22 +408,38 @@ export function renderServiceLogs(container, app) {
       }
     });
 
+    container.querySelectorAll('.btn-print-log').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const l = app.state.serviceLogs.find((x) => x.id === btn.dataset.id);
+        if (l) openPrintServiceReport(l);
+      });
+    });
+
     container.querySelectorAll('.btn-copy-log').forEach((btn) => {
       btn.addEventListener('click', () => {
         const l = app.state.serviceLogs.find((x) => x.id === btn.dataset.id);
         if (!l) return;
         const prod = PRODUCT_MAP[l.productId]?.name || l.productId;
         const modName = getModelMeta(l.productId, l.modelId)?.name || '';
-        const txt = `BÁO CÁO XỬ LÝ KỸ THUẬT\nNgày: ${l.date}\nKhách hàng: ${l.customer}\nThiết bị: ${prod}${modName ? ` (${modName})` : ''} | S/N: ${l.serialNumber || 'N/A'}\nLoại việc: ${l.jobType}\nSự cố: ${l.summary}\nChi tiết thao tác: ${l.details}\nLinh kiện: ${l.partsUsed || 'Không'}\nThời lượng: ${l.durationHours || 0} giờ`;
+        const stVi = l.status === 'resolved' ? 'Đã hoàn thành' : l.status === 'waiting_parts' ? 'Chờ linh kiện' : 'Đang xử lý';
+        const txt = [
+          `📋 BÁO CÁO HỖ TRỢ KỸ THUẬT (${l.date})`,
+          `🏥 Đơn vị: ${l.customer}`,
+          `🔬 Thiết bị: ${prod}${modName ? ` — ${modName}` : ''}${l.serialNumber ? ` | S/N: ${l.serialNumber}` : ''}`,
+          `🛠️ Hạng mục: ${l.jobType} | Trạng thái: ${stVi}`,
+          `⚠️ Sự cố: ${l.summary}`,
+          `✅ Chi tiết xử lý: ${l.details || '—'}`,
+          `📦 Linh kiện: ${l.partsUsed || 'Không sử dụng'} | ⏱️ Thời lượng: ${l.durationHours || 0} giờ`
+        ].join('\n');
         navigator.clipboard?.writeText(txt);
-        showToast('Đã sao chép mẫu báo cáo Service Report!', 'success');
+        showToast('Đã sao chép mẫu báo cáo gửi Zalo!', 'success');
       });
     });
 
     container.querySelectorAll('.btn-edit-log').forEach((btn) => {
       btn.addEventListener('click', () => {
         const l = app.state.serviceLogs.find((x) => x.id === btn.dataset.id);
-        if (l) openLogModal(app, l, draw);
+        if (l) openLogModal(app, l, {}, draw);
       });
     });
 
@@ -254,7 +455,7 @@ export function renderServiceLogs(container, app) {
         scheduleAutoSync(app, {
           reason: `Delete Service Log ${delId}`,
           onDone: (res) => {
-            if (res?.ok) {
+            if (res?.ok && !res.skippedNoChange) {
               showToast(`Đã tự động đồng bộ xóa lên GitHub Pages (${res.count} ca, ${res.sha})!`, 'success');
               if (app.currentView === 'logs') draw();
             }
@@ -266,9 +467,23 @@ export function renderServiceLogs(container, app) {
         });
       });
     });
+
+    container.querySelectorAll('.log-thumb-img').forEach((img) => {
+      img.addEventListener('click', () => {
+        openModal({
+          title: 'Ảnh chụp hiện trường',
+          size: 'lg',
+          bodyHTML: `<div style="text-align:center;"><img src="${img.src}" style="max-width:100%; max-height:74vh; border-radius:10px;" /></div>`
+        });
+      });
+    });
   };
 
   draw();
+
+  if (options.openNewModal) {
+    openLogModal(app, null, options.prefill || {}, draw);
+  }
 }
 
 function renderLogCard(log) {
@@ -279,6 +494,7 @@ function renderLogCard(log) {
     waiting_parts: '<span class="badge badge-warning">Chờ linh kiện</span>',
     in_progress: '<span class="badge badge-info">Đang xử lý</span>'
   };
+  const imgs = Array.isArray(log.images) ? log.images : [];
 
   return `
     <article class="card ts-card">
@@ -294,8 +510,9 @@ function renderLogCard(log) {
           </div>
           <h3 class="ts-title">${escapeHTML(log.customer)} — ${escapeHTML(log.summary)}</h3>
         </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn-icon btn-copy-log" data-id="${log.id}" title="Sao chép báo cáo">${icon('copy', 15)}</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-icon btn-print-log" data-id="${log.id}" title="Xem &amp; In / Lưu PDF Biên bản hỗ trợ">${icon('fileText', 15)}</button>
+          <button class="btn-icon btn-copy-log" data-id="${log.id}" title="Sao chép mẫu báo cáo Zalo">${icon('copy', 15)}</button>
           <button class="btn-icon btn-edit-log" data-id="${log.id}" title="Sửa">${icon('edit', 15)}</button>
           <button class="btn-icon btn-del-log" data-id="${log.id}" title="Xóa">${icon('trash', 15)}</button>
         </div>
@@ -303,17 +520,29 @@ function renderLogCard(log) {
 
       <div style="font-size:13.5px; color:var(--text-secondary); white-space:pre-line; margin-top:6px;">${escapeHTML(log.details || '—')}</div>
 
+      ${imgs.length > 0 ? `
+        <div class="thumb-row" style="margin-top:10px;">
+          ${imgs.map((src) => `<img class="thumb-img log-thumb-img" src="${src}" alt="Ảnh hiện trường" />`).join('')}
+        </div>
+      ` : ''}
+
       <div class="ts-section" style="display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; color:var(--text-muted);">
         <span>Linh kiện: <strong style="color:var(--text-primary);">${escapeHTML(log.partsUsed || 'Không sử dụng')}</strong></span>
         <span>Thời lượng: <strong style="color:var(--text-primary);">${log.durationHours || 0} giờ</strong></span>
+        ${imgs.length > 0 ? `<span>Ảnh đính kèm: <strong style="color:var(--text-primary);">${imgs.length} ảnh</strong></span>` : ''}
       </div>
     </article>
   `;
 }
 
-function openLogModal(app, existing, onSaved) {
+function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
   const isEdit = Boolean(existing);
   const today = new Date().toISOString().slice(0, 10);
+  const currentImages = Array.isArray(existing?.images) ? [...existing.images] : [];
+  const initProd = existing?.productId || prefill.productId || PRODUCTS[0].id;
+  const initModel = existing?.modelId || prefill.modelId || '';
+  const initJob = existing?.jobType || prefill.jobType || JOB_TYPES[0];
+  const knownCustomers = Array.from(new Set((app.state.serviceLogs || []).map((l) => String(l.customer || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
 
   const bodyHTML = `
     <form id="log-form" class="form-grid">
@@ -324,7 +553,7 @@ function openLogModal(app, existing, onSaved) {
       <div class="form-group">
         <label>Thiết bị bioMérieux *</label>
         <select class="select" name="productId" id="log-prod-sel">
-          ${PRODUCTS.map((p) => `<option value="${p.id}" ${existing?.productId === p.id ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
+          ${PRODUCTS.map((p) => `<option value="${p.id}" ${initProd === p.id ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group" id="log-model-wrap">
@@ -333,16 +562,19 @@ function openLogModal(app, existing, onSaved) {
       </div>
       <div class="form-group">
         <label>Bệnh viện / Phòng xét nghiệm *</label>
-        <input class="input" name="customer" required placeholder="VD: BV Bạch Mai - Khoa Vi sinh" value="${escapeHTML(existing?.customer || '')}" />
+        <input class="input" name="customer" list="log-customer-datalist" required placeholder="VD: BV Đà Nẵng - Khoa Vi sinh" value="${escapeHTML(existing?.customer || prefill.customer || '')}" />
+        <datalist id="log-customer-datalist">
+          ${knownCustomers.map((c) => `<option value="${escapeHTML(c)}"></option>`).join('')}
+        </datalist>
       </div>
       <div class="form-group">
         <label>Số Serial thiết bị (S/N)</label>
-        <input class="input mono" name="serialNumber" placeholder="VD: VK2C-10482" value="${escapeHTML(existing?.serialNumber || '')}" />
+        <input class="input mono" name="serialNumber" placeholder="VD: VK2C-10482" value="${escapeHTML(existing?.serialNumber || prefill.serialNumber || '')}" />
       </div>
       <div class="form-group">
         <label>Loại công việc</label>
         <select class="select" name="jobType">
-          ${JOB_TYPES.map((jt) => `<option value="${jt}" ${existing?.jobType === jt ? 'selected' : ''}>${jt}</option>`).join('')}
+          ${JOB_TYPES.map((jt) => `<option value="${jt}" ${initJob === jt ? 'selected' : ''}>${jt}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -355,11 +587,11 @@ function openLogModal(app, existing, onSaved) {
       </div>
       <div class="form-group full">
         <label>Tóm tắt vấn đề / Tiêu đề ca *</label>
-        <input class="input" name="summary" required placeholder="VD: Thay gioăng cửa Vacuum và kiểm tra Leak Test..." value="${escapeHTML(existing?.summary || '')}" />
+        <input class="input" name="summary" required placeholder="VD: Thay gioăng cửa Vacuum và kiểm tra Leak Test..." value="${escapeHTML(existing?.summary || prefill.summary || '')}" />
       </div>
       <div class="form-group full">
-        <label>Chi tiết kiểm tra & thao tác đã thực hiện</label>
-        <textarea class="textarea" name="details" style="min-height:110px;" placeholder="Ghi rõ thông số đo được, kết quả test sau sửa chữa...">${escapeHTML(existing?.details || '')}</textarea>
+        <label>Chi tiết kiểm tra &amp; thao tác đã thực hiện</label>
+        <textarea class="textarea" name="details" style="min-height:110px;" placeholder="Ghi rõ thông số đo được, kết quả test sau sửa chữa...">${escapeHTML(existing?.details || prefill.details || '')}</textarea>
       </div>
       <div class="form-group">
         <label>Linh kiện / Vật tư sử dụng</label>
@@ -368,6 +600,11 @@ function openLogModal(app, existing, onSaved) {
       <div class="form-group">
         <label>Thời lượng xử lý (giờ)</label>
         <input type="number" step="0.5" min="0" class="input" name="durationHours" value="${existing?.durationHours ?? 1}" />
+      </div>
+      <div class="form-group full">
+        <label>Ảnh chụp hiện trường (Màn hình lỗi / Tem S/N / Linh kiện — tối đa 3 ảnh)</label>
+        <input type="file" accept="image/*" multiple id="log-img-input" class="input" />
+        <div class="thumb-row" id="log-img-preview" style="margin-top:6px;"></div>
       </div>
       <div class="form-group full modal-footer" style="margin-top:4px;">
         <button type="button" class="btn btn-secondary" id="log-cancel">Hủy</button>
@@ -384,7 +621,7 @@ function openLogModal(app, existing, onSaved) {
       const prodSel = root.querySelector('#log-prod-sel');
       const modelWrap = root.querySelector('#log-model-wrap');
       const modelSel = root.querySelector('#log-model-sel');
-      const syncModels = (keepExisting = false) => {
+      const syncModels = (keepInit = false) => {
         const models = getProductModels(prodSel.value).filter((m) => !m.isShared);
         if (models.length <= 1) {
           modelWrap.classList.add('hidden');
@@ -392,12 +629,50 @@ function openLogModal(app, existing, onSaved) {
           return;
         }
         modelWrap.classList.remove('hidden');
-        const curVal = keepExisting ? (existing?.modelId || '') : '';
+        const curVal = keepInit ? initModel : '';
         modelSel.innerHTML = `<option value="">Chung / Chưa chọn Model</option>` +
           models.map((m) => `<option value="${m.id}" ${curVal === m.id ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('');
       };
       syncModels(true);
       prodSel.addEventListener('change', () => syncModels(false));
+
+      const previewEl = root.querySelector('#log-img-preview');
+      const renderThumbs = () => {
+        previewEl.innerHTML = currentImages
+          .map(
+            (src, idx) => `
+            <div style="position:relative;">
+              <img src="${src}" class="thumb-img" />
+              <button type="button" data-rm-log-img="${idx}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#DC2626;color:#fff;cursor:pointer;font-size:11px;">×</button>
+            </div>
+          `
+          )
+          .join('');
+        previewEl.querySelectorAll('[data-rm-log-img]').forEach((b) => {
+          b.addEventListener('click', () => {
+            currentImages.splice(Number(b.dataset.rmLogImg), 1);
+            renderThumbs();
+          });
+        });
+      };
+      renderThumbs();
+
+      root.querySelector('#log-img-input')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          if (currentImages.length >= 3) {
+            showToast('Chỉ giữ tối đa 3 ảnh/ca để đồng bộ nhanh lên GitHub Pages.', 'info');
+            break;
+          }
+          try {
+            const url = await compressLogImage(f, 900);
+            currentImages.push(url);
+          } catch {
+            showToast(`Không thể đọc ảnh ${f.name}`, 'error');
+          }
+        }
+        renderThumbs();
+      });
 
       root.querySelector('#log-cancel').addEventListener('click', close);
       root.querySelector('#log-form').addEventListener('submit', async (e) => {
@@ -416,7 +691,7 @@ function openLogModal(app, existing, onSaved) {
           details: String(fd.get('details') || '').trim(),
           partsUsed: String(fd.get('partsUsed') || '').trim(),
           durationHours: Number(fd.get('durationHours')) || 0,
-          images: existing?.images || [],
+          images: currentImages,
           createdAt: existing?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -427,8 +702,8 @@ function openLogModal(app, existing, onSaved) {
         const queued = scheduleAutoSync(app, {
           reason: `${isEdit ? 'Update' : 'Add'} Service Log: ${rec.customer} (${rec.date})`,
           onDone: (res) => {
-            if (res?.ok) {
-              showToast(`Đã tự động đồng bộ ${res.count} Service Logs lên GitHub Pages & URL Gemini (${res.sha})!`, 'success', 4500);
+            if (res?.ok && !res.skippedNoChange) {
+              showToast(`Đã tự động đồng bộ ${res.count} Service Logs lên GitHub Pages, mọi thiết bị & Gemini (${res.sha})!`, 'success', 4500);
               if (app.currentView === 'logs') onSaved();
             }
           },

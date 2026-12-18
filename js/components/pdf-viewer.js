@@ -590,6 +590,105 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     if (e.key === 'Enter') runFind();
   });
 
+  // Cử chỉ cảm ứng cho iPhone / iPad: Vuốt trái/phải lật trang, Chạm đúp phóng to/thu nhỏ, Chụm 2 ngón (Pinch-to-Zoom)
+  const stage = overlay.querySelector('.pdf-canvas-stage');
+  if (stage) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartTime = 0;
+    let lastTapTime = 0;
+    let pinchStartDist = 0;
+    let pinchBaseScale = scale;
+    let pinchActive = false;
+    let pinchPreviewRatio = 1;
+
+    const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    stage.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!currentPdfDoc) return;
+        if (e.touches.length === 2) {
+          pinchActive = true;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]) || 1;
+          pinchBaseScale = scale;
+          pinchPreviewRatio = 1;
+        } else if (e.touches.length === 1) {
+          pinchActive = false;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchStartTime = Date.now();
+        }
+      },
+      { passive: true }
+    );
+
+    stage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (pinchActive && e.touches.length === 2) {
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          if (pinchStartDist > 0) {
+            pinchPreviewRatio = Math.max(0.55, Math.min(2.2, dist / pinchStartDist));
+            canvas.style.transformOrigin = 'top center';
+            canvas.style.transform = `scale(${pinchPreviewRatio.toFixed(3)})`;
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    stage.addEventListener(
+      'touchend',
+      (e) => {
+        if (!currentPdfDoc) return;
+        if (pinchActive) {
+          if (e.touches.length < 2) {
+            pinchActive = false;
+            canvas.style.transform = '';
+            const nextScale = Math.max(0.65, Math.min(2.6, Math.round(pinchBaseScale * pinchPreviewRatio * 20) / 20));
+            if (Math.abs(nextScale - scale) >= 0.05) {
+              scale = nextScale;
+              renderPage(pageNum);
+            }
+          }
+          return;
+        }
+        if (e.changedTouches.length !== 1) return;
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+        const dx = endX - touchStartX;
+        const dy = endY - touchStartY;
+        const dt = Date.now() - touchStartTime;
+
+        // Chạm đúp (Double-tap) để phóng to / thu về vừa khung
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 260) {
+          const now = Date.now();
+          if (now - lastTapTime < 320) {
+            lastTapTime = 0;
+            scale = scale < 1.5 ? 1.75 : 1.15;
+            renderPage(pageNum);
+            return;
+          }
+          lastTapTime = now;
+          return;
+        }
+
+        // Vuốt ngang nhanh để lật trang (chỉ khi không phóng to quá lớn để tránh xung đột cuộn ngang)
+        if (scale <= 1.35 && dt < 550 && Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+          if (dx < 0 && pageNum < currentPdfDoc.numPages) {
+            pageNum++;
+            renderPage(pageNum);
+          } else if (dx > 0 && pageNum > 1) {
+            pageNum--;
+            renderPage(pageNum);
+          }
+        }
+      },
+      { passive: true }
+    );
+  }
+
   // Tải tệp PDF (IndexedDB hoặc fetch có hiển thị % tiến trình)
   let pdfSourceBlob = null;
   try {

@@ -15,6 +15,11 @@ import { openPdfViewer } from '../components/pdf-viewer.js';
 import { openTranslateTextModal } from '../components/translate-modal.js';
 import { STORES, putItem, deleteItem, generateId } from '../services/db.js';
 import { escapeHTML, normalizeText } from '../services/pdf-service.js';
+import {
+  scheduleAutoSync,
+  recordDeletedTsId,
+  unrecordDeletedTsId
+} from '../services/github-sync-service.js';
 
 async function compressImageToDataUrl(file, maxWidth = 1024) {
   return new Promise((resolve, reject) => {
@@ -185,7 +190,7 @@ export function renderTroubleshooting(container, app, options = {}) {
           }));
           const hasSplitCodeSets =
             distinctModelCounts.filter((x) => x.cnt > 0).length >= 2 &&
-            distinctModelCounts.reduce((sum, x) => sum + x.cnt, 0) <= pItems.length;
+            distinctModelCounts.every((x) => x.cnt < pItems.length);
           if (hasSplitCodeSets) {
             return distinctModelCounts
               .map(({ model, cnt }) => {
@@ -433,11 +438,39 @@ export function renderTroubleshooting(container, app, options = {}) {
       detailPanel.querySelectorAll('.btn-del-ts').forEach((btn) => {
         btn.addEventListener('click', async () => {
           if (!confirm('Bạn có chắc muốn xóa mục Troubleshooting này?')) return;
-          await deleteItem(STORES.TROUBLESHOOTING, btn.dataset.id);
+          const delId = btn.dataset.id;
+          await deleteItem(STORES.TROUBLESHOOTING, delId);
+          recordDeletedTsId(delId);
           await app.reloadState();
           selectedId = null;
           showToast('Đã xóa mục Troubleshooting.', 'info');
           draw();
+          scheduleAutoSync(app, { reason: `Delete Troubleshooting ${delId}` });
+        });
+      });
+
+      detailPanel.querySelectorAll('.btn-log-from-ts').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = app.state.troubleshooting.find((t) => t.id === btn.dataset.id);
+          if (!item) return;
+          const firstModel = inferItemModelIds(item).find((mid) => {
+            const m = getModelMeta(item.productId, mid);
+            return m && !m.isShared;
+          }) || '';
+          const summary = item.code ? `[Mã lỗi ${item.code}] ${item.viTitle || item.title}` : (item.viTitle || item.title);
+          const firstSteps = Array.isArray(item.steps) && item.steps.length > 0
+            ? `Các bước kiểm tra/xử lý tham khảo:\n${item.steps.slice(0, 3).map((s, i) => `${i + 1}. ${s}`).join('\n')}`
+            : '';
+          app.navigate('logs', {
+            openNewModal: true,
+            prefill: {
+              productId: item.productId,
+              modelId: firstModel,
+              jobType: 'Troubleshooting',
+              summary,
+              details: firstSteps
+            }
+          });
         });
       });
 
@@ -603,9 +636,12 @@ function renderCaseDetail(item, manuals) {
   const virBci = item.productId === 'virtuo' && item.errorGroup === 'software' ? manuals.find((m) => m.id === 'lib-vir-sm-bci') : null;
   const virCsnDup = item.productId === 'virtuo' && ['12', '19', '78', '99'].includes(String(item.code)) ? manuals.find((m) => m.id === 'lib-vir-csn-dup') : null;
   const virCsnTs = item.productId === 'virtuo' ? manuals.find((m) => m.id === 'lib-vir-csn-tsform') : null;
-  const faEn = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
-  const faTorchFsm = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-gcs-fa-torch-sm') : null;
-  const faTs238 = item.productId === 'filmarray' ? manuals.find((m) => m.id === 'lib-gcs-fa-ts-238') : null;
+  const isFa20Item = item.productId === 'filmarray' && itemModelIds.includes('fa-20') && !itemModelIds.includes('fa-torch');
+  const faEn = item.productId === 'filmarray' && !isFa20Item ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
+  const faTorchFsm = item.productId === 'filmarray' && !isFa20Item ? manuals.find((m) => m.id === 'lib-gcs-fa-torch-sm') : null;
+  const faTs238 = item.productId === 'filmarray' && item.manualId !== 'lib-gcs-fa-ts-238' ? manuals.find((m) => m.id === 'lib-gcs-fa-ts-238') : null;
+  const fa20Lis = isFa20Item && item.manualId !== 'lib-gcs-fa-lis-chk' ? manuals.find((m) => m.id === 'lib-gcs-fa-lis-chk') : null;
+  const fa20Vilink = isFa20Item && item.manualId !== 'lib-gcs-fa-vilink' ? manuals.find((m) => m.id === 'lib-gcs-fa-vilink') : null;
   const vkUmVi = item.productId === 'vidas' && item.manualId !== 'lib-vk-um-vi' ? manuals.find((m) => m.id === 'lib-vk-um-vi') : null;
   const vkSmInst = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-inst' ? manuals.find((m) => m.id === 'lib-vk-sm-inst') : null;
   const vkSmSw = item.productId === 'vidas' && item.manualId !== 'lib-vk-sm-sw' && (item.errorGroup === 'software' || ['C100', 'C101', 'C102', 'C105', 'C106', 'C107', 'C108', 'C109', 'C110', 'C111', 'C116', 'C200', 'C201'].includes(String(item.code))) ? manuals.find((m) => m.id === 'lib-vk-sm-sw') : null;
@@ -649,6 +685,7 @@ function renderCaseDetail(item, manuals) {
           ${item.enTitle ? `<div class="mono" style="font-size:12.5px; color:var(--text-muted);">${escapeHTML(item.enTitle)}</div>` : ''}
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary btn-log-from-ts" data-id="${item.id}" title="Tạo nhanh ca Service Log từ mã lỗi này">${icon('clipboard', 14)} + Service Log</button>
           <button class="btn btn-sm btn-secondary btn-translate-ts" data-id="${item.id}" title="Dịch nội dung sang Tiếng Việt">${icon('languages', 14)} Dịch VI</button>
           <button class="btn btn-sm btn-secondary btn-ai-ts" data-id="${item.id}" title="Hỏi Trợ lý AI">${icon('sparkles', 14)} AI</button>
           <button class="btn-icon btn-copy-ts" data-id="${item.id}" title="Sao chép hướng dẫn">${icon('copy', 15)}</button>
@@ -780,6 +817,16 @@ function renderCaseDetail(item, manuals) {
           ${faTs238 ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faTs238.id}" data-page="1">
               ${icon('alert', 14)} Mở CSN 2023-238-1 Failure Handling
+            </button>
+          ` : ''}
+          ${fa20Lis ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${fa20Lis.id}" data-page="1">
+              ${icon('fileText', 14)} Mở LIS Checklist (FLM2-PRT-0251)
+            </button>
+          ` : ''}
+          ${fa20Vilink ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${fa20Vilink.id}" data-page="1">
+              ${icon('settings', 14)} Mở VILINK V5 Config (CSN 2024-739-2)
             </button>
           ` : ''}
           ${vkUmVi ? `
@@ -1069,14 +1116,17 @@ export function openTroubleshootingForm(app, existing = null, prefill = {}, onSa
           manualRef: String(fd.get('manualRef') || '').trim(),
           tags: tagsRaw,
           images: currentImages,
+          userModified: true,
           updatedAt: new Date().toISOString()
         };
 
         await putItem(STORES.TROUBLESHOOTING, record);
+        unrecordDeletedTsId(record.id);
         await app.reloadState();
         close();
         showToast(isEdit ? 'Đã cập nhật mã lỗi Troubleshooting!' : 'Đã thêm mã lỗi Troubleshooting mới!', 'success');
         onSaved();
+        scheduleAutoSync(app, { reason: `${isEdit ? 'Update' : 'Add'} Troubleshooting: ${record.code || record.viTitle}` });
       });
     }
   });

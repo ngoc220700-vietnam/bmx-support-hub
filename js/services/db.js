@@ -7,6 +7,7 @@ import { VITEK2_ERROR_CODES } from '../data/vitek2-error-codes.js';
 import { VITEK_COMPACT_PRO_ERROR_CODES } from '../data/vitek-compact-pro-error-codes.js';
 import { VIRTUO_ERROR_CODES } from '../data/virtuo-error-codes.js';
 import { FILMARRAY_ERROR_CODES } from '../data/filmarray-error-codes.js';
+import { FILMARRAY_20_ERROR_CODES } from '../data/filmarray-20-error-codes.js';
 import { VIDAS_KUBE_ERROR_CODES } from '../data/vidas-kube-error-codes.js';
 import { VITEKMS_ERROR_CODES } from '../data/vitekms-error-codes.js';
 import { MAESTRIA_ERROR_CODES } from '../data/maestria-error-codes.js';
@@ -105,6 +106,10 @@ async function runTx(storeName, mode, operation) {
 
 export async function getAll(storeName) {
   return runTx(storeName, 'readonly', (store) => store.getAll());
+}
+
+export async function getAllKeys(storeName) {
+  return runTx(storeName, 'readonly', (store) => store.getAllKeys());
 }
 
 export async function getById(storeName, id) {
@@ -352,6 +357,12 @@ export async function initializeDatabase() {
     const missing = SEED_SERVICE_LOGS.filter((s) => !existingIds.has(s.id) && !existingFps.has(fp(s)));
     if (missing.length > 0) await putMany(STORES.SERVICE_LOGS, missing);
     await setSetting('service_logs_6_sync_20261215_v1', true);
+  }
+  // 18. Nạp bộ 22 mã lỗi & quy trình chẩn đoán, LIS, VILINK V5 chính thức dành riêng cho BIOFIRE FILMARRAY 2.0 (CSN 2023-238-1, FLM2-PRT-0251-05, BFR0001-2529, CSN 2024-739-2)
+  const syncedFa20 = await getSetting('filmarray_20_error_codes_v1', false);
+  if (!syncedFa20) {
+    await putMany(STORES.TROUBLESHOOTING, FILMARRAY_20_ERROR_CODES);
+    await setSetting('filmarray_20_error_codes_v1', true);
   }
 }
 

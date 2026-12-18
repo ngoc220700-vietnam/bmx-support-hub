@@ -15,6 +15,7 @@ import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
 import { openPdfViewer } from '../components/pdf-viewer.js';
 import { openTranslateTextModal } from '../components/translate-modal.js';
+import { scheduleAutoSync } from '../services/github-sync-service.js';
 import {
   STORES,
   putItem,
@@ -457,9 +458,10 @@ export function renderFscaCsn(container, app, options = {}) {
           }
           return updated;
         });
-        await putItem(STORES.SAFETY_NOTICES, { ...notice, customerTracking: nextList, updatedAt: new Date().toISOString() });
+        await putItem(STORES.SAFETY_NOTICES, { ...notice, customerTracking: nextList, userModified: true, updatedAt: new Date().toISOString() });
         await app.reloadState();
         draw();
+        scheduleAutoSync(app, { reason: `Update FSCA tracking: ${notice.refNumber}` });
       });
     });
 
@@ -469,9 +471,10 @@ export function renderFscaCsn(container, app, options = {}) {
         const notice = app.state.safetyNotices.find((x) => x.id === btn.dataset.noticeId);
         if (!notice) return;
         const nextList = (notice.customerTracking || []).filter((c) => c.id !== btn.dataset.custId);
-        await putItem(STORES.SAFETY_NOTICES, { ...notice, customerTracking: nextList, updatedAt: new Date().toISOString() });
+        await putItem(STORES.SAFETY_NOTICES, { ...notice, customerTracking: nextList, userModified: true, updatedAt: new Date().toISOString() });
         await app.reloadState();
         draw();
+        scheduleAutoSync(app, { reason: `Remove FSCA customer: ${notice.refNumber}` });
       });
     });
   };
@@ -801,6 +804,8 @@ function openSafetyNoticeModal(app, existing, onSaved) {
           attachments: existing?.attachments || [],
           customerTracking: existing?.customerTracking || [],
           resourceUrl: String(fd.get('resourceUrl') || '').trim(),
+          isCustomNotice: existing ? Boolean(existing.isCustomNotice) : true,
+          userModified: true,
           updatedAt: new Date().toISOString()
         };
 
@@ -809,6 +814,7 @@ function openSafetyNoticeModal(app, existing, onSaved) {
         close();
         showToast(`Đã lưu thông báo ${rec.type} ${rec.refNumber}!`, 'success');
         onSaved();
+        scheduleAutoSync(app, { reason: `${isEdit ? 'Update' : 'Add'} FSCA/CSN: ${rec.refNumber}` });
       });
     }
   });
@@ -868,12 +874,14 @@ function openCustomerTrackModal(app, notice, existingCust, onSaved) {
         await putItem(STORES.SAFETY_NOTICES, {
           ...notice,
           customerTracking: nextList,
+          userModified: true,
           updatedAt: new Date().toISOString()
         });
         await app.reloadState();
         close();
         showToast(`Đã thêm "${item.customer}" vào danh sách theo dõi!`, 'success');
         onSaved();
+        scheduleAutoSync(app, { reason: `Add FSCA customer (${item.customer}) -> ${notice.refNumber}` });
       });
     }
   });

@@ -144,7 +144,7 @@ export async function renderSettings(container, app) {
         <div>
           <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px; color:#047857;">${icon('refresh', 18)} Tự động đồng bộ GitHub Pages &amp; Kho Tri Thức Gemini</h3>
           <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
-            Mỗi khi bạn Thêm / Sửa / Xóa <strong>Service Logs</strong> trên web (Laptop hay iPhone), hệ thống tự động đẩy <strong>1 commit duy nhất</strong> cập nhật <code>data/service-logs.json</code>, <code>js/data/seed-logs.js</code> và <code>knowledge/service-logs-latest.md</code> lên GitHub Pages, đồng thời tự kéo ca mới giữa các thiết bị.
+            Mỗi khi bạn Thêm / Sửa / Xóa <strong>Service Logs</strong>, cập nhật <strong>theo dõi khách hàng FSCA/CSN</strong> hoặc tự <strong>thêm/sửa Mã lỗi</strong> trên bất kỳ thiết bị nào (Laptop, iPhone, iPad), hệ thống tự động đẩy <strong>1 commit duy nhất</strong> cập nhật <code>data/service-logs.json</code>, <code>data/user-overrides.json</code> và tệp tri thức Gemini lên GitHub Pages, đồng thời tự kéo 2 chiều giữa mọi thiết bị.
           </div>
         </div>
         <span class="badge ${ghReady ? 'badge-success' : 'badge-warning'}">

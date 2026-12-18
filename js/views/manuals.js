@@ -18,6 +18,7 @@ import {
   putItem,
   putMany,
   getById,
+  getAllKeys,
   deleteItem,
   deletePdfPagesByManual,
   generateId
@@ -43,6 +44,16 @@ export function renderManuals(container, app, options = {}) {
   let modelFilter = options.modelId || app.filters.manualModelId || 'all';
   let categoryFilter = options.category || app.filters.manualCategory || 'all';
   let fullTextQuery = '';
+  let offlineIds = new Set();
+
+  const refreshOfflineIds = async () => {
+    try {
+      const keys = await getAllKeys(STORES.PDF_BLOBS);
+      offlineIds = new Set(keys.map(String));
+    } catch {
+      offlineIds = new Set();
+    }
+  };
 
   const draw = () => {
     const manuals = app.state.manuals || [];
@@ -120,14 +131,14 @@ export function renderManuals(container, app, options = {}) {
                   <button type="button" class="btn btn-sm btn-ghost btn-focus-model" data-mid="${sec.mod.id}">Chỉ xem mục này →</button>
                 </div>
                 <div class="grid-3">
-                  ${sec.docs.map((m) => renderManualCard(m)).join('')}
+                  ${sec.docs.map((m) => renderManualCard(m, offlineIds.has(m.id))).join('')}
                 </div>
               </section>
             `)
             .join('');
         }
       }
-      return `<div class="grid-3">${filteredManuals.map((m) => renderManualCard(m)).join('')}</div>`;
+      return `<div class="grid-3">${filteredManuals.map((m) => renderManualCard(m, offlineIds.has(m.id))).join('')}</div>`;
     };
 
     container.innerHTML = `
@@ -328,6 +339,60 @@ export function renderManuals(container, app, options = {}) {
       });
     });
 
+    // Lưu Offline 1 chạm vào IndexedDB (mở tức thì kể cả khi mất sóng 4G trong khoa Vi sinh)
+    container.querySelectorAll('.btn-offline-manual').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const manual = app.state.manuals.find((m) => m.id === id);
+        if (!manual) return;
+        if (offlineIds.has(id) && manual.bundled) {
+          if (!confirm(`Gỡ bản lưu Offline của "${manual.title}" để giải phóng bộ nhớ máy?`)) return;
+          await deleteItem(STORES.PDF_BLOBS, id);
+          offlineIds.delete(id);
+          showToast('Đã gỡ bản lưu Offline.', 'info');
+          draw();
+          return;
+        }
+        if (!manual.fileUrl) {
+          showToast('Tài liệu này đã nằm sẵn cục bộ trong máy.', 'info');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Đang lưu...';
+        try {
+          const res = await fetch(manual.fileUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const total = Number(res.headers.get('content-length')) || manual.fileSize || 0;
+          let blob;
+          if (res.body && res.body.getReader) {
+            const reader = res.body.getReader();
+            const chunks = [];
+            let loaded = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value);
+              loaded += value.byteLength;
+              if (total > 0) {
+                btn.textContent = `${Math.min(100, Math.round((loaded / total) * 100))}%`;
+              }
+            }
+            blob = new Blob(chunks, { type: 'application/pdf' });
+          } else {
+            blob = await res.blob();
+          }
+          await putItem(STORES.PDF_BLOBS, { id: manual.id, blob });
+          offlineIds.add(id);
+          showToast(`Đã lưu Offline "${manual.title}" (${formatFileSize(blob.size)}) — mở tức thì không cần mạng!`, 'success', 4000);
+          draw();
+        } catch (err) {
+          showToast(`Không lưu được Offline: ${err.message}`, 'error');
+          btn.disabled = false;
+          btn.innerHTML = `${icon('cloud', 14)} Offline`;
+        }
+      });
+    });
+
     // Download PDF (hỗ trợ cả file trong IndexedDB lẫn file tích hợp từ thư viện BMX)
     container.querySelectorAll('.btn-dl-manual').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -369,14 +434,14 @@ export function renderManuals(container, app, options = {}) {
     });
   };
 
-  draw();
+  refreshOfflineIds().then(draw);
 
   if (options.openUploadFocus) {
     openManualUploadModal(app, productFilter !== 'all' ? productFilter : 'vitek2', draw);
   }
 }
 
-function renderManualCard(m) {
+function renderManualCard(m, isSavedOffline = false) {
   const prod = m.productId === 'clsi_eucast'
     ? { shortName: 'CLSI / EUCAST', accent: '#4F46E5', bgTint: 'rgba(79,70,229,0.12)' }
     : (PRODUCT_MAP[m.productId] || { shortName: m.productId, accent: '#0B3D91', bgTint: 'var(--brand-soft)' });
@@ -404,11 +469,12 @@ function renderManualCard(m) {
       </div>
       <div style="font-size:12px; color:var(--text-muted); padding-top:8px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between;">
         <span>${m.pageCount ? `${m.pageCount} trang • ` : ''}${formatFileSize(m.fileSize)}</span>
-        <span>${m.cloudSynced ? '☁️ Cloud' : m.bundled ? '📂 Thư viện BMX' : '💾 Cục bộ'}</span>
+        <span>${isSavedOffline ? '✅ Đã lưu Offline' : m.cloudSynced ? '☁️ Cloud' : m.bundled ? '📂 Thư viện BMX' : '💾 Cục bộ'}</span>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm btn-read-manual" data-id="${m.id}" style="flex:1;">${icon('book', 14)} Đọc PDF</button>
         <button class="btn btn-secondary btn-sm btn-translate-manual" data-id="${m.id}" title="Mở chế độ song ngữ & Dịch sang Tiếng Việt">${icon('languages', 14)} Dịch VI</button>
+        ${m.bundled ? `<button class="btn btn-sm ${isSavedOffline ? 'btn-ghost' : 'btn-secondary'} btn-offline-manual" data-id="${m.id}" title="${isSavedOffline ? 'Đã lưu sẵn trong máy (bấm để gỡ bản Offline)' : 'Tải sẵn PDF vào máy để mở không cần mạng 4G'}" style="${isSavedOffline ? 'color:#059669; border-color:rgba(5,150,105,0.35);' : ''}">${isSavedOffline ? '✓ Offline' : 'Lưu Offline'}</button>` : ''}
         <button class="btn-icon btn-dl-manual" data-id="${m.id}" title="Tải về máy">${icon('download', 15)}</button>
         <button class="btn-icon btn-del-manual" data-id="${m.id}" title="Xóa">${icon('trash', 15)}</button>
       </div>

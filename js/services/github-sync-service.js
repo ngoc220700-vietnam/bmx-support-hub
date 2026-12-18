@@ -10,6 +10,7 @@ import {
 
 const STORAGE_KEY = 'bmx_hub_github_sync_v1';
 const DELETED_KEY = 'bmx_hub_deleted_logs_v1';
+const DELETED_TS_KEY = 'bmx_hub_deleted_ts_v1';
 
 export const DEFAULT_GITHUB_SYNC_CONFIG = {
   owner: 'ngoc220700-vietnam',
@@ -159,6 +160,29 @@ export function unrecordDeletedLogId(id) {
   localStorage.setItem(DELETED_KEY, JSON.stringify(next));
 }
 
+export function getDeletedTsIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_TS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordDeletedTsId(id) {
+  if (!id) return;
+  const set = new Set(getDeletedTsIds());
+  set.add(String(id));
+  localStorage.setItem(DELETED_TS_KEY, JSON.stringify(Array.from(set).slice(-200)));
+}
+
+export function unrecordDeletedTsId(id) {
+  if (!id) return;
+  const next = getDeletedTsIds().filter((x) => x !== String(id));
+  localStorage.setItem(DELETED_TS_KEY, JSON.stringify(next));
+}
+
 function ghHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
@@ -260,12 +284,11 @@ function buildSeedLogsJsSource(logs) {
   );
 }
 
-async function fetchRemoteLogsPayload(cfg) {
-  // Ưu tiên GitHub API khi có Token (dữ liệu tức thì, không trễ cache CDN Pages)
+async function fetchRemoteJsonFile(cfg, repoPath) {
   if (cfg.token && cfg.owner && cfg.repo) {
     try {
       const res = await fetch(
-        `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data/service-logs.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,
+        `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,
         {
           headers: {
             Authorization: `Bearer ${cfg.token}`,
@@ -274,23 +297,65 @@ async function fetchRemoteLogsPayload(cfg) {
           }
         }
       );
-      if (res.ok) {
-        return await res.json();
-      }
+      if (res.ok) return await res.json();
     } catch {
-      // Fallback sang static file trên cùng origin
+      // fallback static
     }
   }
-
   try {
-    const res = await fetch(`./data/service-logs.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (res.ok) {
-      return await res.json();
-    }
+    const res = await fetch(`./${repoPath}?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) return await res.json();
   } catch {
-    // Offline hoặc file chưa tồn tại
+    // offline
   }
   return null;
+}
+
+async function fetchRemoteLogsPayload(cfg) {
+  return fetchRemoteJsonFile(cfg, 'data/service-logs.json');
+}
+
+function buildLocalOverridesPayload(app, extraDeletedTs = []) {
+  const notices = app.state.safetyNotices || [];
+  const fscaOverrides = {};
+  const customNotices = [];
+
+  for (const n of notices) {
+    const hasCust = Array.isArray(n.customerTracking) && n.customerTracking.length > 0;
+    const isCustom = Boolean(n.isCustomNotice || (n.userModified && String(n.id || '').startsWith('sn-') && !n.attachments?.some((a) => String(a.manualId || '').startsWith('lib-'))));
+    if (isCustom) {
+      customNotices.push({ ...n, isCustomNotice: true });
+    } else if (hasCust || n.userModified) {
+      fscaOverrides[n.id] = {
+        status: n.status || 'active',
+        customerTracking: Array.isArray(n.customerTracking) ? n.customerTracking : [],
+        updatedAt: n.updatedAt || ''
+      };
+    }
+  }
+  customNotices.sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+
+  const sortedFscaOverrides = {};
+  for (const k of Object.keys(fscaOverrides).sort()) {
+    sortedFscaOverrides[k] = fscaOverrides[k];
+  }
+
+  const customTroubleshooting = (app.state.troubleshooting || [])
+    .filter((t) => Boolean(t.userModified))
+    .map((t) => ({
+      ...t,
+      images: Array.isArray(t.images) ? t.images.filter((s) => typeof s === 'string' && s.length <= 280000).slice(0, 3) : []
+    }))
+    .sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+
+  const deletedTroubleshootingIds = Array.from(new Set([...getDeletedTsIds(), ...extraDeletedTs])).sort().slice(-200);
+
+  return {
+    fscaOverrides: sortedFscaOverrides,
+    customNotices,
+    customTroubleshooting,
+    deletedTroubleshootingIds
+  };
 }
 
 // Kéo Service Logs mới nhất từ GitHub / GitHub Pages về IndexedDB (merge thông minh, không làm mất ca cục bộ chưa đồng bộ)
@@ -352,27 +417,115 @@ export async function pullRemoteServiceLogs(app) {
     await app.reloadState();
   }
 
-  // Phát hiện xem máy cục bộ có ca nào mới hơn / chưa có trên GitHub hay không (so cả id lẫn nội dung)
+  // Kéo thêm data/user-overrides.json (tiến độ FSCA theo bệnh viện & mã lỗi tự thêm/sửa)
+  const remoteOverrides = await fetchRemoteJsonFile(cfg, 'data/user-overrides.json');
+  let overridesChanged = false;
+  let remoteDeletedTs = [];
+  let remoteOverridesSnapshot = '';
+
+  if (remoteOverrides && typeof remoteOverrides === 'object') {
+    const localNotices = app.state.safetyNotices || [];
+    const localNoticeById = new Map(localNotices.map((n) => [n.id, n]));
+    const noticesToUpsert = [];
+
+    // 1. Gộp tiến độ khách hàng FSCA/CSN
+    const fscaOv = remoteOverrides.fscaOverrides && typeof remoteOverrides.fscaOverrides === 'object' ? remoteOverrides.fscaOverrides : {};
+    for (const [nid, ov] of Object.entries(fscaOv)) {
+      const cur = localNoticeById.get(nid);
+      if (!cur || !ov) continue;
+      const rTs = String(ov.updatedAt || '');
+      const lTs = String(cur.updatedAt || '');
+      if (rTs > lTs || (!cur.customerTracking?.length && ov.customerTracking?.length)) {
+        noticesToUpsert.push({
+          ...cur,
+          status: ov.status || cur.status,
+          customerTracking: Array.isArray(ov.customerTracking) ? ov.customerTracking : (cur.customerTracking || []),
+          userModified: true,
+          updatedAt: rTs || cur.updatedAt
+        });
+      }
+    }
+
+    // 2. Gộp thông báo FSCA/CSN do người dùng tự tạo
+    for (const cn of Array.isArray(remoteOverrides.customNotices) ? remoteOverrides.customNotices : []) {
+      if (!cn?.id) continue;
+      const cur = localNoticeById.get(cn.id);
+      if (!cur || String(cn.updatedAt || '') > String(cur.updatedAt || '')) {
+        noticesToUpsert.push({ ...cn, isCustomNotice: true, userModified: true });
+      }
+    }
+
+    if (noticesToUpsert.length > 0) {
+      await putMany(STORES.SAFETY_NOTICES, noticesToUpsert);
+      overridesChanged = true;
+    }
+
+    // 3. Gộp mã lỗi Troubleshooting do người dùng tự thêm/sửa & xóa theo tombstone
+    const localTs = app.state.troubleshooting || [];
+    const localTsById = new Map(localTs.map((t) => [t.id, t]));
+    const localDelTs = new Set(getDeletedTsIds());
+    remoteDeletedTs = Array.isArray(remoteOverrides.deletedTroubleshootingIds) ? remoteOverrides.deletedTroubleshootingIds : [];
+    const tsToUpsert = [];
+
+    for (const rt of Array.isArray(remoteOverrides.customTroubleshooting) ? remoteOverrides.customTroubleshooting : []) {
+      if (!rt?.id || localDelTs.has(rt.id)) continue;
+      const cur = localTsById.get(rt.id);
+      if (!cur || String(rt.updatedAt || '') > String(cur.updatedAt || '')) {
+        tsToUpsert.push({ ...rt, userModified: true });
+      }
+    }
+    if (tsToUpsert.length > 0) {
+      await putMany(STORES.TROUBLESHOOTING, tsToUpsert);
+      overridesChanged = true;
+    }
+    for (const delTsId of remoteDeletedTs) {
+      if (localTsById.has(delTsId)) {
+        await deleteItem(STORES.TROUBLESHOOTING, delTsId);
+        overridesChanged = true;
+      }
+    }
+
+    if (overridesChanged) {
+      await app.reloadState();
+    }
+
+    const normRemoteOv = {
+      fscaOverrides: Object.fromEntries(Object.keys(fscaOv).sort().map((k) => [k, fscaOv[k]])),
+      customNotices: [...(remoteOverrides.customNotices || [])].sort((a, b) => (a.id || '').localeCompare(b.id || '')),
+      customTroubleshooting: [...(remoteOverrides.customTroubleshooting || [])].sort((a, b) => (a.id || '').localeCompare(b.id || '')),
+      deletedTroubleshootingIds: [...remoteDeletedTs].sort()
+    };
+    remoteOverridesSnapshot = JSON.stringify(normRemoteOv);
+  }
+
+  // Phát hiện xem máy cục bộ có ca Service Log HOẶC FSCA/Troubleshooting tùy chỉnh nào mới hơn GitHub không
   const remoteById = new Map(remote.logs.map((l) => [l.id, l]));
   const remoteByFp = new Map(remote.logs.map((l) => [logFingerprint(l), l]));
-  const hasLocalAhead = (app.state.serviceLogs || []).some((l) => {
+  const hasLocalLogsAhead = (app.state.serviceLogs || []).some((l) => {
     const r = remoteById.get(l.id) || remoteByFp.get(logFingerprint(l));
     if (!r) return true;
     return String(l.updatedAt || l.createdAt || '') > String(r.updatedAt || r.createdAt || '');
   });
+  const localOvNow = buildLocalOverridesPayload(app, remoteDeletedTs);
+  const localOvSnapshot = JSON.stringify(localOvNow);
+  const hasLocalOverridesAhead = Boolean(remoteOverridesSnapshot) && localOvSnapshot !== remoteOverridesSnapshot;
+  const hasLocalAhead = hasLocalLogsAhead || hasLocalOverridesAhead;
 
   const remoteCanonicalLogs = sanitizeLogsForGit(remote.logs);
   const remoteSnapshot = JSON.stringify({
     logs: remoteCanonicalLogs,
-    deletedIds: Array.from(remoteDeleted).sort()
+    deletedIds: Array.from(remoteDeleted).sort(),
+    overrides: remoteOverridesSnapshot
   });
 
   return {
     added,
     updated,
     deleted,
+    overridesChanged,
     hasLocalAhead,
     remoteDeletedIds: Array.from(remoteDeleted),
+    remoteDeletedTsIds: remoteDeletedTs,
     remoteSnapshot,
     total: (app.state.serviceLogs || []).length
   };
@@ -474,9 +627,12 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
 
     const logs = sanitizeLogsForGit(app.state.serviceLogs || []);
     const mergedDeleted = Array.from(new Set([...getDeletedLogIds(), ...(pullRes?.remoteDeletedIds || [])])).slice(-200);
+    const localOverrides = buildLocalOverridesPayload(app, pullRes?.remoteDeletedTsIds || []);
+    const localOverridesStr = JSON.stringify(localOverrides);
     const localSnapshot = JSON.stringify({
       logs,
-      deletedIds: [...mergedDeleted].sort()
+      deletedIds: [...mergedDeleted].sort(),
+      overrides: localOverridesStr
     });
     if (!options.forcePush && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
       saveGitHubSyncConfig({ pendingSync: false, lastError: '' });
@@ -496,8 +652,18 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
       2
     ) + '\n';
 
+    const overridesJsonPayload = JSON.stringify(
+      {
+        updatedAt: nowIso,
+        ...localOverrides
+      },
+      null,
+      2
+    ) + '\n';
+
     const filesMap = {
       'data/service-logs.json': jsonPayload,
+      'data/user-overrides.json': overridesJsonPayload,
       'js/data/seed-logs.js': buildSeedLogsJsSource(logs),
       'knowledge/service-logs-latest.md': buildServiceLogsOnlyMarkdown(logs)
     };

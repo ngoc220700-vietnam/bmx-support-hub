@@ -490,7 +490,7 @@ const app = {
         renderManuals(main, this, options);
         break;
       case 'logs':
-        renderServiceLogs(main, this);
+        renderServiceLogs(main, this, options);
         break;
       case 'clsi':
         renderClsiEucast(main, this);
