@@ -639,6 +639,9 @@ function renderCaseDetail(item, manuals) {
   const isFa20Item = item.productId === 'filmarray' && itemModelIds.includes('fa-20') && !itemModelIds.includes('fa-torch');
   const faEn = item.productId === 'filmarray' && !isFa20Item ? manuals.find((m) => m.id === 'lib-fa-sm-en') : null;
   const faTorchFsm = item.productId === 'filmarray' && !isFa20Item ? manuals.find((m) => m.id === 'lib-gcs-fa-torch-sm') : null;
+  const faTorchBarcode = item.productId === 'filmarray' && !isFa20Item ? manuals.find((m) => m.id === 'lib-gcs-fa-torch-barcode') : null;
+  const fa20En = isFa20Item && item.manualId !== 'lib-fa20-um-en' ? manuals.find((m) => m.id === 'lib-fa20-um-en') : null;
+  const fa055852 = item.productId === 'filmarray' && item.manualId !== 'lib-gcs-fa-err-055852' ? manuals.find((m) => m.id === 'lib-gcs-fa-err-055852') : null;
   const faTs238 = item.productId === 'filmarray' && item.manualId !== 'lib-gcs-fa-ts-238' ? manuals.find((m) => m.id === 'lib-gcs-fa-ts-238') : null;
   const fa20Lis = isFa20Item && item.manualId !== 'lib-gcs-fa-lis-chk' ? manuals.find((m) => m.id === 'lib-gcs-fa-lis-chk') : null;
   const fa20Vilink = isFa20Item && item.manualId !== 'lib-gcs-fa-vilink' ? manuals.find((m) => m.id === 'lib-gcs-fa-vilink') : null;
@@ -812,6 +815,21 @@ function renderCaseDetail(item, manuals) {
           ${faTorchFsm ? `
             <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faTorchFsm.id}" data-page="1">
               ${icon('wrench', 14)} Mở Torch Field SM (069765 R05 A)
+            </button>
+          ` : ''}
+          ${faTorchBarcode ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${faTorchBarcode.id}" data-page="1">
+              ${icon('fileText', 14)} Mở CRM 2025-1050-1 Torch Barcode
+            </button>
+          ` : ''}
+          ${fa20En ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${fa20En.id}" data-page="${item.enManualPage || 79}">
+              ${icon('book', 14)} Mở FilmArray 2.0 UM EN (Trang ${item.enManualPage || 79})
+            </button>
+          ` : ''}
+          ${fa055852 ? `
+            <button class="btn btn-sm btn-secondary btn-open-manual-link" data-manual-id="${fa055852.id}" data-page="1">
+              ${icon('fileText', 14)} Mở Master Error Codes (055852 Rev 06.A)
             </button>
           ` : ''}
           ${faTs238 ? `

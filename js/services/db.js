@@ -358,11 +358,36 @@ export async function initializeDatabase() {
     if (missing.length > 0) await putMany(STORES.SERVICE_LOGS, missing);
     await setSetting('service_logs_6_sync_20261215_v1', true);
   }
-  // 18. Nạp bộ 22 mã lỗi & quy trình chẩn đoán, LIS, VILINK V5 chính thức dành riêng cho BIOFIRE FILMARRAY 2.0 (CSN 2023-238-1, FLM2-PRT-0251-05, BFR0001-2529, CSN 2024-739-2)
+  // 18. Nạp bộ mã lỗi & quy trình chẩn đoán BIOFIRE FILMARRAY 2.0
   const syncedFa20 = await getSetting('filmarray_20_error_codes_v1', false);
   if (!syncedFa20) {
     await putMany(STORES.TROUBLESHOOTING, FILMARRAY_20_ERROR_CODES);
     await setSetting('filmarray_20_error_codes_v1', true);
+  }
+  // 19. Nâng cấp lên bộ 33 mục mã lỗi CHÍNH HÃNG 100% cho BIOFIRE FILMARRAY 2.0 từ ITI0025-11 (VI/EN Jul 2026) + 055852 Rev 06.A (Feb 2026) & nạp 8 PDF mới (145 PDF)
+  const syncedFa20Official = await getSetting('filmarray_20_official_iti0025_055852_v2', false);
+  if (!syncedFa20Official) {
+    const existingTs = await getAll(STORES.TROUBLESHOOTING);
+    for (const item of existingTs) {
+      if (String(item.id || '').startsWith('fa20-code-')) {
+        await deleteItem(STORES.TROUBLESHOOTING, item.id);
+      }
+    }
+    await putMany(STORES.TROUBLESHOOTING, FILMARRAY_20_ERROR_CODES);
+
+    const newBiofireIds = new Set([
+      'lib-fa20-um-vi',
+      'lib-fa20-um-en',
+      'lib-gcs-fa-err-055852',
+      'lib-gcs-fa-pm-1400',
+      'lib-gcs-fa-torch-barcode',
+      'lib-gcs-fa-fss2023',
+      'lib-gcs-fa20-win10',
+      'lib-gcs-fa-ctrl-faq'
+    ]);
+    const newBiofireManuals = BUNDLED_LIBRARY_MANUALS.filter((m) => newBiofireIds.has(m.id));
+    if (newBiofireManuals.length > 0) await putMany(STORES.MANUALS, newBiofireManuals);
+    await setSetting('filmarray_20_official_iti0025_055852_v2', true);
   }
 }
 
