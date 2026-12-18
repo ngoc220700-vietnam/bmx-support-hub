@@ -18,6 +18,22 @@ export const SEED_SERVICE_LOGS = [
     "updatedAt": "2026-12-15T04:14:00.000Z"
   },
   {
+    "id": "log-20261210-bvdn-ttchai",
+    "date": "2026-12-10",
+    "productId": "bactalert3d",
+    "customer": "BV Đà Nẵng",
+    "serialNumber": "",
+    "jobType": "Troubleshooting",
+    "status": "resolved",
+    "summary": "HD XEM THÔNG TIN CHAI",
+    "details": "",
+    "partsUsed": "",
+    "durationHours": 1,
+    "images": [],
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "updatedAt": "2026-12-15T04:14:00.000Z"
+  },
+  {
     "id": "log-20261210-bvdn-nguon",
     "date": "2026-12-10",
     "productId": "bactalert3d",
@@ -32,22 +48,6 @@ export const SEED_SERVICE_LOGS = [
     "durationHours": 1,
     "images": [],
     "createdAt": "2026-12-10T08:00:00.000Z",
-    "updatedAt": "2026-12-15T04:14:00.000Z"
-  },
-  {
-    "id": "log-20261210-bvdn-ttchai",
-    "date": "2026-12-10",
-    "productId": "bactalert3d",
-    "customer": "BV Đà Nẵng",
-    "serialNumber": "",
-    "jobType": "Troubleshooting",
-    "status": "resolved",
-    "summary": "HD XEM THÔNG TIN CHAI",
-    "details": "",
-    "partsUsed": "",
-    "durationHours": 1,
-    "images": [],
-    "createdAt": "2026-12-10T09:00:00.000Z",
     "updatedAt": "2026-12-15T04:14:00.000Z"
   },
   {

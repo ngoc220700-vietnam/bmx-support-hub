@@ -1,5 +1,5 @@
 # Kho Mã lỗi Troubleshooting — VITEK® 2 Compact, BACT/ALERT® 3D & BACT/ALERT® VIRTUO®
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18
 
 ## HỆ THỐNG: VITEK® 2 / COMPACT PRO (91 mã lỗi)
 
@@ -2982,9 +2982,62 @@
 ---
 
 # Kho Mã lỗi Troubleshooting — BIOFIRE® FILMARRAY® Torch & VIDAS® KUBE™
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18
 
-## HỆ THỐNG: BIOFIRE® FILMARRAY® (46 mã lỗi)
+## HỆ THỐNG: BIOFIRE® FILMARRAY® (80 mã lỗi)
+
+### [Code 1005-Lua] Lỗi đồng bộ đồng hồ hệ thống / hàng đợi (1005-Lua Set Clock Failed — CRM CA32)
+- **Tên gốc EN:** Lua 1005 Execution Error: Set Clock Failed / Experiment Processing Queue System [055852: CA32]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Instrument Clock / Queue (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, CA8 — CA32 & AA8 — C570)
+- **Mô tả lỗi:** Chuỗi lỗi đầy đủ chứa "1005-Lua", "Set Clock Failed" hoặc "Experiment Processing Queue System" (CRM CA32).
+- **Nguyên nhân:** Lỗi đồng bộ thời gian giữa máy tính Windows và thiết bị FilmArray 2.0, sai cấu hình ngày giờ/vùng (C570) hoặc lỗi pin đồng hồ/firmware thiết bị.
+- **Cách xử lý từng bước:**
+  1. Kiểm tra ngày giờ, múi giờ và định dạng vùng (Date/Time & Regional Settings — C570) trên máy tính Windows của FilmArray 2.0.
+  2. Tắt phần mềm BIOFIRE 2.0, tắt nguồn thiết bị FilmArray 2.0 và khởi động lại cả máy tính lẫn thiết bị.
+  3. Nếu 1005-Lua vẫn lặp lại -> xuất Data Bundle + Windows Logs, mở Case CRM mã CA32 (Profile CA8) gửi L2 BIOFIRE Support.
+- **Từ khóa:** 1005-lua, 1005, lua, set clock, ca32, c570, 055852
+
+### [Code 1007 / 8030 / 8200 / FC_StartCamera] Lỗi Core Software: 1007 Another Protocol (D249), Matlab 8030/8200 (D88), FC_StartCamera (D248)
+- **Tên gốc EN:** 1007 Another Protocol Is Running (D249), Matlab 8030/8200 (D88), FC_StartCamera (D248)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Core Software (055852 AA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, Catalog Profile AA8 — ERRAA801)
+- **Mô tả lỗi:** Phần mềm báo mã "1007" (Another Protocol Is Running — D249), "8030"/"8200"/"Matlab"/"Could not create meta-analysis" (D88), hoặc "FC_StartCamera" (D248).
+- **Nguyên nhân:** 1. Xung đột tiến trình phần mềm lõi BIOFIRE khi mở/chạy giao thức song song (1007). 2. Lỗi thư viện phân tích Matlab khi tạo phân tích tổng hợp (8030/8200) hoặc lỗi driver khởi động Camera trên Windows (FC_StartCamera).
+- **Cách xử lý từng bước:**
+  1. Ghi lại nguyên văn toàn bộ thông báo lỗi trên màn hình và trong System Log.
+  2. Đóng hoàn toàn phần mềm BIOFIRE 2.0 (Exit), tắt nguồn thiết bị FilmArray 2.0 và khởi động lại máy tính Windows.
+  3. Kiểm tra RAM/Virtual Memory (C099) và đảm bảo không chạy phần mềm ngoài không được duyệt trên máy tính BIOFIRE (ITI0025-11 Chương 9).
+  4. Nếu lỗi lặp lại -> tạo Data Bundle & xuất Windows Logs, mở Case CRM theo Profile AA8 đúng mã (D249 / D88 / D248) gửi hỗ trợ kỹ thuật.
+- **Từ khóa:** 1007, 8030, 8200, matlab, fc_startcamera, d249, d88, d248, aa8
+
+### [Code 1011] Nắp thiết bị chưa được đóng kín (1011 — Lid not Closed)
+- **Tên gốc EN:** Lid not Closed
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Lid Latch / Interlock | **Mức độ:** warning | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1011 (Lid not Closed).
+- **Nguyên nhân:** Nắp khoang đặt túi chưa đóng khớp hoàn toàn, túi Pouch bị cấn mép nắp hoặc cảm biến vị trí nắp không nhận diện.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1011, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Mở nắp kiểm tra túi Pouch đã nằm khớp hoàn toàn trong khoang chưa, sau đó ấn chắc nắp xuống cho đến khi chốt khóa vào khớp.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1011, lid, cover, interlock
+
+### [Code 1012] Không phát hiện túi hóa chất trong máy (1012 — Pouch Not Present)
+- **Tên gốc EN:** Pouch Not Present [055852: C572]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Pouch Sensor | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1012 (Pouch Not Present).
+- **Nguyên nhân:** Túi hóa chất chưa được đẩy vào hết hành trình hoặc cảm biến phát hiện túi (Pouch Sensor — C572) không nhận diện sự hiện diện của túi.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1012 (Mã CRM 055852: C572), số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Đẩy nắp máy lùi hết ra phía sau, kiểm tra lắp lại túi đúng khớp rồi khởi động lại thiết bị và máy tính.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1012, c572, pouch, sensor, c572
 
 ### [Code 1012] Không phát hiện túi hóa chất trong Module
 - **Tên gốc EN:** Pouch Not Present
@@ -3000,6 +3053,32 @@
   5. Khi đèn chuyển Xanh dương sáng liên tục (Blue Solid — Available), nạp lại túi hóa chất đúng chiều. Nếu lỗi 1012 vẫn lặp lại, xuất Data Bundle từ System Log và liên hệ hỗ trợ kỹ thuật bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 1012, diagnostic, pouch not present, sensor, reset
 
+### [Code 1013] Lưu dữ liệu chu trình chạy thất bại (1013 — Failed To Store Run Data)
+- **Tên gốc EN:** Failed To Store Run Data
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Instrument Memory / Storage | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1013 (Failed To Store Run Data).
+- **Nguyên nhân:** Bộ nhớ nội bộ thiết bị FilmArray 2.0 hoặc đường truyền ghi dữ liệu gặp lỗi khi lưu kết quả chu trình.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1013, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1013, store, run data, memory
+
+### [Code 1014] Không tìm thấy dữ liệu chu trình chạy (1014 — Failed to Find Run Data)
+- **Tên gốc EN:** Failed to Find Run Data
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Instrument Memory / Storage | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1014 (Failed to Find Run Data).
+- **Nguyên nhân:** Chu trình chạy bị gián đoạn trước khi hoàn tất lưu hoặc phần mềm không truy xuất được gói dữ liệu từ bộ nhớ thiết bị.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1014, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1014, find, run data, missing
+
 ### [Code 1014] Không tìm thấy dữ liệu chu trình chạy
 - **Tên gốc EN:** Failed to Find Run Data
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3013,6 +3092,19 @@
   4. Nếu không có dữ liệu hợp lệ cho mẫu bệnh nhân, cần chuẩn bị túi hóa chất mới để chạy lại mẫu (không bao giờ chạy lại túi đã sử dụng).
   5. Nếu lỗi 1014 tái diễn, xuất System Log / Data Bundle và gửi cho kỹ sư bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 1014, diagnostic, run data, failed to find
+
+### [Code 1015] Đọc dữ liệu chu trình chạy thất bại (1015 — Failed to Read Run Data)
+- **Tên gốc EN:** Failed to Read Run Data
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Instrument Memory / Storage | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1015 (Failed to Read Run Data).
+- **Nguyên nhân:** Gói dữ liệu đọc từ thiết bị FilmArray 2.0 về máy tính bị lỗi truyền thông USB hoặc hỏng bộ nhớ.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1015, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1015, read, run data
 
 ### [Code 1015] Đọc dữ liệu chu trình chạy thất bại
 - **Tên gốc EN:** Failed to Read Run Data
@@ -3028,6 +3120,46 @@
   5. Xuất Data Bundle gửi hỗ trợ kỹ thuật bioMérieux nếu lỗi 1015 vẫn tiếp diễn.
 - **Từ khóa:** filmarray, biofire, torch, 1015, diagnostic, run data, failed to read
 
+### [Code 1016] Xóa dữ liệu chu trình cũ trên thiết bị thất bại (1016 — Failed to Erase Run Data)
+- **Tên gốc EN:** Failed to Erase Run Data
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Instrument Memory / Storage | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1016 (Failed to Erase Run Data).
+- **Nguyên nhân:** Thiết bị không xóa được bộ nhớ đệm của lượt chạy trước để chuẩn bị cho lượt chạy mới.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1016, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1016, erase, run data
+
+### [Code 1034] Lỗi lệnh giao tiếp hình ảnh quang học (1034 — ImageInterface command failure)
+- **Tên gốc EN:** ImageInterface command failure
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Optics / Camera Interface | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 1034 (ImageInterface command failure).
+- **Nguyên nhân:** Lỗi truyền lệnh giữa bộ điều khiển và giao diện thu nhận hình ảnh Camera huỳnh quang.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 1034, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 1034, imageinterface, camera, optics
+
+### [Code 2003] Không phát hiện bo mạch nhiệt trong máy (2003 — Thermoboard Not Present)
+- **Tên gốc EN:** Thermoboard is not present in the instrument
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Thermocycler Board | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 2003 (Thermoboard is not present in the instrument).
+- **Nguyên nhân:** Bo mạch điều khiển nhiệt (Thermoboard) bị mất nguồn, lỏng kết nối nội bộ hoặc hỏng phần cứng.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 2003, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu sau khi Power Cycle vẫn báo 2003 -> thiết bị cần cấp máy Loaner và gửi về Repair Center (CSN 2023-238-1).
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 2003, thermoboard, thermal, hardware
+
 ### [Code 2003] Không phát hiện bo mạch luân nhiệt (Thermoboard)
 - **Tên gốc EN:** Thermoboard is not present
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3041,6 +3173,20 @@
   4. Nếu đèn vẫn báo Đỏ hoặc lỗi 2003 lặp lại: ngừng sử dụng Module đó (đánh dấu tạm ngưng), không tự tháo vỏ máy bên trong.
   5. Xuất Data Bundle và liên hệ kỹ sư bioMérieux để kiểm tra/đổi Module theo quy trình hoàn trả (Appendix A).
 - **Từ khóa:** filmarray, biofire, torch, 2003, diagnostic, thermoboard, thermocycler, pcr
+
+### [Code 2004] Không phát hiện bo mạch van khí nén trong máy (2004 — Valve Board Not Present)
+- **Tên gốc EN:** Valve board is not present in the instrument
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Valve Board / Pneumatics | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 2004 (Valve board is not present in the instrument).
+- **Nguyên nhân:** Bo mạch điều khiển van khí nén (Valve Board) không phản hồi hoặc lỗi phần cứng nội bộ.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 2004, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Nếu sau khi Power Cycle vẫn báo 2004 -> cấp máy Loaner và gửi về Repair Center (CSN 2023-238-1).
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 2004, valve board, pneumatic, hardware
 
 ### [Code 2004] Không phát hiện bo mạch điều khiển van (Valve Board)
 - **Tên gốc EN:** Valve board is not present
@@ -3067,6 +3213,20 @@
   3. Chờ đèn Trắng sáng liên tục hoàn tất khởi tạo (tối đa 2 phút).
   4. Nếu lỗi 3001 lặp lại ở lần chạy kế tiếp -> xuất Data Bundle và báo kỹ sư bioMérieux kiểm tra Module.
 - **Từ khóa:** filmarray, biofire, torch, 3001, diagnostic, valve board, timeout
+
+### [Code 3001 / 3002 / 3003] Lỗi giao tiếp / phản hồi bo mạch van khí nén (3001, 3002, 3003 — Valve Board)
+- **Tên gốc EN:** Valve Board Response Timeout (3001) / Malformed Response (3002) / Command Error Response (3003)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Valve Board / Pneumatics | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 3001 / 3002 / 3003 (Valve Board Response Timeout (3001) / Malformed Response (3002) / Command Error Response (3003)).
+- **Nguyên nhân:** Bo mạch van (Valve Board) quá thời gian phản hồi (3001), trả phản hồi sai định dạng (3002) hoặc báo lỗi thực thi lệnh (3003).
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 3001 / 3002 / 3003, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Kiểm tra cáp nguồn & USB ổn định, khởi động lại nguồn máy. Nếu lặp lại -> xuất Data Bundle và gửi Repair Center (Manifold/Valve service).
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 3001 / 3002 / 3003, 3001, 3002, 3003, valve board, timeout
 
 ### [Code 3002] Phản hồi sai cấu trúc từ bo mạch van (Valve Board)
 - **Tên gốc EN:** Valve Board Malformed Response
@@ -3107,6 +3267,20 @@
   4. Chờ đèn Trắng sáng khởi tạo xong (tối đa 2 phút). Nếu lỗi 3004 lặp lại -> xuất Data Bundle và liên hệ bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 3004, diagnostic, thermocycler, timeout, pcr
 
+### [Code 3004 / 3005 / 3006] Lỗi giao tiếp / phản hồi bo mạch chu trình nhiệt PCR (3004, 3005, 3006 — Thermocycler)
+- **Tên gốc EN:** Thermocycler Board Response Timeout (3004) / Malformed Response (3005) / Command Error Response (3006)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Thermocycler Board | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 3004 / 3005 / 3006 (Thermocycler Board Response Timeout (3004) / Malformed Response (3005) / Command Error Response (3006)).
+- **Nguyên nhân:** Bo mạch chu trình nhiệt PCR (Thermocycler Board) quá thời gian phản hồi (3004), phản hồi sai định dạng (3005) hoặc báo lỗi lệnh (3006).
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 3004 / 3005 / 3006, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Kiểm tra khe tản nhiệt phía sau máy thông thoáng, nhiệt độ phòng 15–30°C; tắt bật lại nguồn máy. Nếu lặp lại -> gửi Repair Center.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 3004 / 3005 / 3006, 3004, 3005, 3006, thermocycler, pcr, thermal
+
 ### [Code 3005] Phản hồi sai cấu trúc từ bo mạch luân nhiệt PCR
 - **Tên gốc EN:** Thermocycler Board Malformed Response
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3133,6 +3307,20 @@
   4. Chờ tối đa 2 phút (đèn Trắng) hoàn tất khởi tạo. Nếu lỗi 3006 vẫn tiếp diễn -> xuất Data Bundle và liên hệ bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 3006, diagnostic, thermocycler, command error, pcr
 
+### [Code 4001] Tạo áp suất khí nén thất bại (4001 — Pressurization failed)
+- **Tên gốc EN:** Pressurization failed
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Pneumatics / Bladders | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 4001 (Pressurization failed).
+- **Nguyên nhân:** Hệ thống khí nén/bơm/màng Bladder không đạt áp suất chuẩn hoặc túi Pouch rò rỉ/nắp đóng chưa kín.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 4001, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Kiểm tra túi Pouch có bị rò rỉ hay không và đóng chắc nắp máy. Nếu 4001 lặp lại trên túi mới -> gửi Repair Center kiểm tra Manifold Test.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 4001, 4001, pressurization, pressure, bladder, manifold
+
 ### [Code 4001] Tăng áp hệ thống khí nén thất bại (Pressurization Failed)
 - **Tên gốc EN:** Pressurization failed
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3147,6 +3335,20 @@
   5. Nếu lỗi 4001 lặp lại với túi mới -> ngưng dùng Module (khả năng rò khí/hỏng bơm áp suất), xuất Data Bundle và liên hệ kỹ sư bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 4001, diagnostic, pressurization, pneumatics, bladder, leak
 
+### [Code 6001 / 6002] Lỗi chuỗi hàn kín / thanh hàn túi Pouch (6001, 6002 — Seal Seq / Seal Bar)
+- **Tên gốc EN:** Seal Seq Failed (6001) / Seal Bar Command Error Response (6002) [055852: CA06]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Seal Bar / Pouch Sealing | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 6001 / 6002 (Seal Seq Failed (6001) / Seal Bar Command Error Response (6002)).
+- **Nguyên nhân:** Thanh hàn kín (Seal Bar) không hoàn tất chuỗi hàn các kênh vi lỏng của túi Pouch (6001) hoặc báo lỗi lệnh điều khiển thanh hàn (6002).
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 6001 / 6002 (Mã CRM 055852: CA06), số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Kiểm tra túi lấy ra có bị cong/kẹt không. Nếu 6001/6002 tái diễn -> ngưng dùng máy và gửi Repair Center.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 6001 / 6002, ca06, 6001, 6002, seal seq, seal bar, ca06
+
 ### [Code 7001] Lỗi khởi tạo Camera quang học (Camera Initialization Error)
 - **Tên gốc EN:** Camera Initialization Error
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3160,6 +3362,34 @@
   4. Nếu lỗi 7001 vẫn tiếp diễn sau khi Reset -> ngừng sử dụng Module, xuất Data Bundle và liên hệ hỗ trợ kỹ thuật bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, 7001, diagnostic, camera, optics, fluorescence
 
+### [Code 7001 / 7002] Lỗi khởi tạo Camera (7001) hoặc Không tìm thấy mặt nạ giếng PCR (7002)
+- **Tên gốc EN:** Camera Initialization Error (7001) / Failed To Find Mask (7002)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Optics / Fluorescence Camera | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 7001 / 7002 (Camera Initialization Error (7001) / Failed To Find Mask (7002)).
+- **Nguyên nhân:** Camera huỳnh quang không khởi tạo được (7001) hoặc hệ thống quang học không nhận diện được lưới mặt nạ giếng phản ứng (Mask — 7002) do túi đặt lệch, cửa sổ quang bẩn hoặc lỗi camera.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 7001 / 7002, số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Kiểm tra khoang quang học sạch sẽ và túi nạp đúng vị trí. Nếu 7001/7002 lặp lại -> gửi Repair Center để căn chỉnh quang học (Optic Test Adjustment).
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 7001 / 7002, 7001, 7002, camera, mask, optics
+
+### [Code 7003] Kiểm tra nguồn sáng kích thích huỳnh quang thất bại (7003 — Failed Excitation Check)
+- **Tên gốc EN:** Failed Excitation Check [055852: CA31]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Optics / LED Excitation | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (2026-07) — Bản VI tr. 86 / Bản EN tr. 79
+- **Mô tả lỗi:** System Log hoặc phần mềm BIOFIRE 2.0 báo mã lỗi chẩn đoán chính thức 7003 (Failed Excitation Check).
+- **Nguyên nhân:** Đèn LED kích thích huỳnh quang yếu/hỏng, bẩn cửa sổ quang học hoặc lỗi hệ thống quang học trong bước kiểm tra trước PCR.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chính xác mã lỗi chẩn đoán 7003 (Mã CRM 055852: CA31), số Serial thiết bị FilmArray 2.0 (mặt sau máy) và số Lot túi hóa chất.
+  2. Mở System Log trong menu phần mềm BIOFIRE 2.0 để xem đầy đủ dòng nhật ký lỗi (ngày giờ, loại sự kiện, S/N, Sample ID, loại túi, trạng thái chạy).
+  3. Tắt nguồn thiết bị FilmArray 2.0 (chờ tối thiểu 10 giây) rồi bật lại (Power Cycle) theo hướng dẫn ITI0025-11 Chương 8.
+  4. Tắt bật lại nguồn máy; nếu 7003 (CA31) tái diễn -> xuất Data Bundle và gửi Repair Center hiệu chuẩn/thay cụm quang học.
+  5. Nếu lỗi vẫn tiếp diễn: vào tab Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" (ITI0025-11 EN tr. 82–83) hoặc gửi 1 chạm qua VILINK ("Send Data Bundle To Support") và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** filmarray 2.0, iti0025-11, diagnostic, 7003, ca31, 7003, excitation, led, optics, ca31
+
 ### [Code 7003] Kiểm tra nguồn sáng kích thích huỳnh quang thất bại
 - **Tên gốc EN:** Failed Excitation Check
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3172,6 +3402,96 @@
   3. Chờ tối đa 2 phút (đèn Trắng sáng liên tục) để Module khởi tạo và tự kiểm tra lại.
   4. Nếu lỗi 7003 tái diễn -> ngừng chạy mẫu trên Module đó, xuất Data Bundle gửi kỹ sư bioMérieux kiểm tra khối quang học.
 - **Từ khóa:** filmarray, biofire, torch, 7003, diagnostic, excitation, optics, led, fluorescence
+
+### [Code B230 / B231] Túi mất chân không trong bao (B231) / Không tự hút Hydration hoặc Mẫu (B230)
+- **Tên gốc EN:** Loss of Vacuum in Bag (B231) & Failure to Hydrate (B230) — ITI0025-11 p.83
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Pouch Vacuum & Hydration (B46) | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (EN tr. 83) & 055852 (B46)
+- **Mô tả lỗi:** Bao bì nhôm (Mylar bag) không ôm sát chặt hộp túi hoặc không nghe tiếng "xì/woosh" khi xé (B231); hoặc khi cắm lọ vào Pouch Loading Station, túi không tự hút Hydration Solution / Sample Mix (B230).
+- **Nguyên nhân:** 1. Mất chân không trong bao bì túi (Loss of vacuum in pouch packaging/pouch). 2. Đóng gói/vận chuyển làm nứt hoặc thủng túi; hoặc thể tích Hydration/Sample Buffer bị bay hơi/rò rỉ (C894 / B366).
+- **Cách xử lý từng bước:**
+  1. Nếu chỉ thấy bao bì ngoài không ôm sát (B231): theo ITI0025-11 (EN tr. 83), có thể thử nạp dung dịch Hydration — nếu túi tự hút Hydration bình thường thì tiếp tục chạy; nếu KHÔNG hút thì thải bỏ ngay và dùng túi mới.
+  2. Nếu túi KHÔNG tự hút Hydration Solution hoặc Sample Mix khi cắm vào Pouch Loading Station (B230): THẢI BỎ túi ngay (không cố dùng) và làm lại bằng túi mới.
+  3. Nếu lọ Hydration Vial (C894) hoặc ống Sample Buffer (B366) bị thiếu thể tích/rò rỉ/bay hơi -> loại bỏ và lấy bộ mới.
+  4. Ghi lại mã Lot túi & Pouch Serial Number để báo khiếu nại / yêu cầu bù túi (Pouch Credit) theo Profile B46 (mã B230 / B231).
+- **Từ khóa:** b230, b231, c894, b366, vacuum, hydrate, pouch
+
+### [Code B362 / B363 / F826] Thất bại Chứng nội (Control Failure B363 / Shifted Tm B362 / Nghi lỗi máy F826)
+- **Tên gốc EN:** Failed Controls: RNA Process Control & PCR2 Control (ITI0025-11 & FAQ 16253)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Internal Controls (FAQ 16253) | **Mức độ:** warning | **Tài liệu:** BIOFIRE® Control Failure FAQ 16253 (Tr. 1–5), ITI0025-11 (EN tr. 83) & 055852
+- **Mô tả lỗi:** Lượt chạy hoàn tất nhưng báo cáo Invalid do 1 hoặc cả 2 chứng nội (RNA Process Control và/hoặc PCR2 Control) thất bại (Failed); hoặc dịch chuyển đỉnh nhiệt nóng chảy (Shifted Tm — B362).
+- **Nguyên nhân:** 1. Chưa nạp hoặc túi không hút đủ Hydration Solution / Sample Mix (ITI0025-11 EN tr. 83). 2. Bệnh phẩm chứa chất ức chế PCR, mất chân không đơn lẻ, thiếu viên hóa chất trong giếng túi (Missing Chemistry Pellet — B364). 3. Nếu xảy ra lặp lại trên nhiều túi/nhiều mẫu liên tiếp trên cùng 1 máy -> nghi lỗi nhiệt/quang học thiết bị (F826).
+- **Cách xử lý từng bước:**
+  1. Không trả kết quả bệnh nhân từ lượt chạy Invalid. Kiểm tra lại quy trình pha mẫu & nạp Hydration đúng thứ tự (Xanh trước, Đỏ sau) và chạy lại bệnh phẩm bằng một túi Pouch mới.
+  2. Phân biệt lỗi đơn lẻ hay hệ thống theo FAQ 16253: kiểm tra đã xảy ra bao nhiêu ca thất bại, trong bao lâu, trên cùng 1 Lot túi hay nhiều Lot, trên cùng 1 máy hay nhiều máy.
+  3. LƯU Ý FAQ 16253 (tr. 5): Khách hàng KHÔNG tự diễn giải đường cong nóng chảy (Melt Curve) — chỉ đại lý/kỹ sư bioMérieux dùng kết hợp phân tích nội bộ.
+  4. Nếu chứng nội tiếp tục thất bại trên túi mới -> xuất Data Bundle (`.faz` / Create Data Bundle) và gửi L2 đánh giá (CRM B362 / B363 nếu do túi, hoặc F826 nếu nghi do máy).
+- **Từ khóa:** b362, b363, b364, f826, control failure, shifted tm, invalid, faq 16253
+
+### [Code BARCODE (C293)] Đầu đọc mã vạch không quét được & Hiệu chuẩn 9 mã vạch (C293 — Phụ lục B)
+- **Tên gốc EN:** Barcode Reader Will Not Scan & Appendix B Calibration [055852: C293]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Barcode Reader (Appendix B) | **Mức độ:** info | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 — EN tr. 78 & Appendix B tr. 87
+- **Mô tả lỗi:** Đầu đọc mã vạch cầm tay USB đi kèm hệ thống BIOFIRE 2.0 không quét được mã vạch túi Pouch hoặc không điền vào phần mềm.
+- **Nguyên nhân:** 1. Chưa đặt con trỏ chuột vào ô Lot Number / trường quét mã vạch. 2. Kính đầu đọc bị bẩn, cáp USB lỏng hoặc đầu đọc bị mất cấu hình giải mã.
+- **Cách xử lý từng bước:**
+  1. Đặt con trỏ chuột trực tiếp vào ô Lot Number trong hộp Pouch rồi thử quét lại; vệ sinh sạch mặt kính đầu đọc bằng khăn lau ống kính (lens cloth & lens cleaner).
+  2. Kiểm tra đầu đọc mã vạch đã cắm chắc vào cổng USB của máy tính và phát âm thanh khởi động (start-up sound).
+  3. Thực hiện Hiệu chuẩn đầu đọc (Appendix B — ITI0025-11 EN tr. 87): quét lần lượt theo ĐÚNG THỨ TỰ 9 mã vạch cấu hình từ (a) đến (i) — nếu bỏ sót 1 mã phải quét lại từ mã (a) để reset.
+  4. Trong lúc chờ thay đầu đọc mới (nếu hỏng phần cứng — CRM C293), có thể nhập tay (Manual Input) Pouch Serial Number và Lot Number để không gián đoạn xét nghiệm.
+- **Từ khóa:** barcode, scanner, c293, calibration, appendix b
+
+### [Code C502 / C503 / F890 / F891] Nghi ngờ Dương tính giả (C503 / F890) hoặc Âm tính giả (C502 / F891)
+- **Tên gốc EN:** Suspected False Positive / False Negative (Reagent B46 vs Instrument CA8)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** False Positive / False Negative (B46 / CA8) | **Mức độ:** warning | **Tài liệu:** 055852 Rev 06.A (2026-02, B46 & CA8) & ITI0025-11 Chapter 7
+- **Mô tả lỗi:** Kết quả xét nghiệm bệnh nhân (C502/C503) hoặc mẫu xác nhận/QC (B233/B361) không tương đồng với lâm sàng / phương pháp đối chiếu, hoặc nghi ngờ do lỗi máy (F890/F891).
+- **Nguyên nhân:** 1. Nhiễm chéo Amplicon trên bàn nạp mẫu / Pouch Loading Station gây dương tính giả. 2. Mẫu bệnh phẩm kém chất lượng, nồng độ dưới LoD, hoặc lỗi hiệu năng máy/hóa chất.
+- **Cách xử lý từng bước:**
+  1. Không trả kết quả bất thường khi chưa xác minh; kiểm tra kỹ quy trình tách biệt khu vực lấy mẫu – pha túi – chạy máy và kiểm tra khả năng rò rỉ túi ở các lượt chạy trước.
+  2. Chạy lại mẫu gốc (nếu còn đủ) hoặc mẫu lấy lại trên túi Pouch mới; chạy thêm mẫu chứng âm nước vô trùng nếu nghi nhiễm chéo.
+  3. Xuất Data Bundle (Browse Runs → Create Data Bundle) và gửi FAS bioMérieux phân tích chuyên sâu.
+  4. Phân loại mã CRM theo 055852: lỗi hóa chất/mẫu dùng B46 (C502/C503 cho bệnh nhân, B233/B361 cho QC); nếu xác định do máy 2.0 dùng CA8 (F890/F891).
+- **Từ khóa:** c502, c503, b233, b361, f890, f891, false positive, false negative
+
+### [Code DB-8000 / RESTART] Cảnh báo đầy CSDL (giới hạn 8.000 lượt chạy) & Cảnh báo khởi động lại máy tính hàng tuần
+- **Tên gốc EN:** Database Nearing Capacity (8,000 runs — G003) & System Restart Warning (ITI0025-11)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Database Archive & Weekly Restart | **Mức độ:** warning | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (EN tr. 77, 80–81 / VI tr. 87–89)
+- **Mô tả lỗi:** Phần mềm hiển thị: "The FilmArray database is nearing capacity. Please use the Archive Selected Runs option..." hoặc "The FilmArray computer has not been restarted for <n> days. Please restart the computer soon."
+- **Nguyên nhân:** 1. Cơ sở dữ liệu FILMARRAY 2.0 lưu trữ ổn định tối đa 8.000 lượt chạy (ITI0025-11 EN tr. 80) — chưa chạy Archive hàng tháng. 2. Máy tính vận hành liên tục nhiều ngày chưa được tắt/khởi động lại định kỳ hàng tuần (EN tr. 77).
+- **Cách xử lý từng bước:**
+  1. Khuyến nghị bảo trì phần mềm hàng tuần (ITI0025-11 EN tr. 77): đóng phần mềm bằng Exit → Shutdown và khởi động lại máy tính 1 lần/tuần (khi không có lượt chạy đang thực hiện).
+  2. Khuyến nghị lưu trữ hàng tháng (Monthly Archive): vào tab Browse Runs → chọn các lượt chạy cũ → chuột phải chọn "Archive Selected Runs" (chạy ở chế độ nền, không làm gián đoạn việc chạy mẫu mới) và lưu file `.faz` sang vị trí lưu trữ an toàn.
+  3. Nếu gặp lỗi khi Archive (CRM G003), lỗi thiếu RAM (C099) hoặc lỗi ánh xạ ổ đĩa mạng (C460) -> kiểm tra dung lượng ổ cứng & quyền truy cập mạng.
+- **Từ khóa:** 8000, database, archive, g003, c099, c460, restart, weekly
+
+### [Code E45 (DECON)] Rò rỉ / vỡ túi Pouch & Quy trình khử nhiễm chuẩn 3x Bleach 10% + 2x Nước cất + DNAZap
+- **Tên gốc EN:** Pouch Leakage (E45) & Instrument / Loading Station Decontamination (ITI0025-11 Ch. 7)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Pouch Leakage & Decontamination (Ch. 7) | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 — Chapter 7 (EN tr. 73–75 / VI tr. 80–82)
+- **Mô tả lỗi:** Túi hóa chất bị rò rỉ dịch hoặc thủng/vỡ (đặc biệt sau khi chạy PCR chứa lượng lớn Amplicon dễ gây dương tính giả hàng loạt các mẫu sau — E45).
+- **Nguyên nhân:** Túi bị rách màng nhựa, va chạm hoặc rò rỉ tại khoang ép / Trạm nạp túi (Pouch Loading Station).
+- **Cách xử lý từng bước:**
+  1. Mặc PPE sạch mới (áo choàng, găng tay), phong tỏa tạm khu vực máy; bỏ ngay túi rò rỉ vào thùng rác thải sinh học (thay găng tay & áo choàng nếu nghi dính bẩn).
+  2. Khử nhiễm khoang nạp túi & mặt ngoài máy (ITI0025-11 EN tr. 74–75): thấm khăn giấy với dung dịch Bleach 10% mới pha (1 phần Bleach : 9 phần nước) lau khoang trong, mặt dưới nắp & vỏ ngoài — lặp lại ĐỦ 3 LẦN (mỗi lần thay khăn & găng tay mới). Sau đó lau sạch lại bằng nước cất ĐỦ 2 LẦN.
+  3. Khử nhiễm Pouch Loading Station (EN tr. 74): ngâm ngập hoàn toàn trong Bleach 10% suốt 15 phút, sau đó xả ngâm ngập lại 2 lần bằng nước cất (vệ sinh thường quy giữa mỗi lượt chạy: 1 lần Bleach 10% + 2 lần nước).
+  4. Khử nhiễm mặt bàn: xịt Bleach 10% chờ tối thiểu 3 phút (lặp 3 lần) → lau nước cất → xịt DNAZap™ (hoặc tương đương) → tráng nước cất lau khô. CHẠY KIỂM TRA CHỨC NĂNG: chạy 1 túi Pouch với mẫu là nước cất/vô trùng (Negative Sample) — phải ra toàn bộ Âm tính mới được dùng lại máy!
+- **Từ khóa:** e45, leak, bleach, dnazap, decontamination, negative control, amplicon
+
+### [Code HW-CONN / LID / JAM] Phần mềm không kết nối máy (C019), Kẹt túi / Nắp khóa cứng (CA05 / CA03 / F827)
+- **Tên gốc EN:** Software Will Not Connect (C019), Pouch Obstruction (CA05), Lid Locked / Stuck
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Connection / Lid / Pouch Bay | **Mức độ:** warning | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 — Bản VI tr. 84–85 / EN tr. 78
+- **Mô tả lỗi:** Phần mềm không kết nối thiết bị (C019), không nhận diện túi khi nạp/lấy (C572), không nhận trạng thái đóng/mở nắp, khó nạp/lấy túi (CA05), túi không giữ cố định (CA03), lỗi Plunger (F827) hoặc nắp vẫn khóa sau khi chạy xong.
+- **Nguyên nhân:** 1. Cáp kết nối USB/nguồn lỏng hoặc phần mềm/Windows cần khởi động lại. 2. Nắp thiết bị chưa đẩy hết ra phía sau khi nạp/lấy túi, hoặc cơ cấu giữ túi (ball plunger — CA03) / chốt nắp bị kẹt.
+- **Cách xử lý từng bước:**
+  1. Không kết nối thiết bị (C019): xác nhận máy đã bật → tắt máy và rút toàn bộ cáp → cắm lại chặt tất cả cáp và bật máy → tắt và khởi động lại máy tính.
+  2. Khó nạp hoặc khó lấy túi sau khi chạy: đẩy nắp thiết bị lùi HẾT ra phía sau; nếu vẫn khó lấy túi sau chạy -> tắt nguồn máy rồi nhẹ nhàng rút túi ra.
+  3. Nắp vẫn mở khóa khi đang chạy: ấn chắc nắp xuống. Nắp vẫn khóa cứng sau khi chạy xong: ấn chắc nắp xuống rồi thử mở lại; nếu vẫn khóa -> tắt nguồn máy rồi thử mở nắp lại.
+  4. Nếu túi không nằm cố định sau khi lắp (lỗi Pouch Holder CA03 / Plunger F827) hoặc lỗi tái diễn -> liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** c019, ca05, ca03, f827, pouch stuck, lid locked, connect
 
 ### [Code HW-CRASH] Phần mềm trên cụm điều khiển System Base bị treo/sập
 - **Tên gốc EN:** Software on the System Base crashes
@@ -3306,6 +3626,19 @@
   4. Nếu lỗi vẫn tiếp diễn -> liên hệ hỗ trợ kỹ thuật bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, hw-unrec, pouch not recognized, insertion, sensor, reset
 
+### [Code LED (Tắt / Đỏ / Tím)] Đèn trạng thái thiết bị không sáng, nhấp nháy Đỏ hoặc nhấp nháy Tím
+- **Tên gốc EN:** Instrument Status Lights Off (C004) / Blinking Red / Blinking Purple (ITI0025-11)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Power & Status LEDs | **Mức độ:** critical | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 — Bản VI tr. 83–84 / EN tr. 77
+- **Mô tả lỗi:** • Đèn không sáng (C004): máy không lên nguồn. • Đèn nhấp nháy Đỏ (Blinking Red): lỗi kết nối/phần cứng thiết bị. • Đèn nhấp nháy Tím (Blinking Purple): lỗi nghiêm trọng liên quan lượt chạy/túi.
+- **Nguyên nhân:** 1. Mất nguồn AC, lỏng dây nguồn/adapter hoặc hỏng ổ cắm. 2. Lỏng cáp USB/nguồn hoặc lỗi khởi tạo phần cứng (C517) / sự cố trong lượt chạy.
+- **Cách xử lý từng bước:**
+  1. Nếu đèn KHÔNG SÁNG: kiểm tra công tắc nguồn đã bật, kiểm tra dây nguồn/adapter và thử cắm sang ổ điện khác.
+  2. Nếu đèn NHẤP NHÁY ĐỎ: tắt nguồn thiết bị → kiểm tra và cắm lại chặt tất cả cáp nguồn/USB → bật nguồn thiết bị lại.
+  3. Nếu đèn NHẤP NHÁY TÍM: lấy túi hóa chất ra và thải bỏ (KHÔNG dùng lại) → tắt nguồn thiết bị và bật lại.
+  4. Nếu sự cố vẫn tiếp diễn sau các bước trên -> ghi lại S/N máy, xuất Data Bundle và liên hệ hỗ trợ kỹ thuật bioMérieux.
+- **Từ khóa:** led, blinking red, blinking purple, power, c004, c517
+
 ### [Code LED-OFF] Đèn trạng thái trên Module Torch không sáng
 - **Tên gốc EN:** BioFire Torch Module status lights are not on
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3357,6 +3690,31 @@
   3. Nếu là Yellow Blink (unknown/double insertion hoặc pouch jam): làm chính xác theo hướng dẫn hiển thị trên màn hình để đẩy/lấy túi ra (tuyệt đối không dùng vật sắc nhọn chọc vào khe túi).
   4. Sau khi xử lý, kiểm tra đèn chuyển Xanh dương (Blue Solid) mới bắt đầu quy trình quét mã vạch nạp mẫu lại.
 - **Từ khóa:** filmarray, biofire, torch, led-yellow, led, yellow, warning, unknown insertion, double insertion
+
+### [Code LIS / HL7 / XML (D251)] Thiết lập & xử lý lỗi kết nối LIS: HL7 (MLLP) & XML (SMB/FTP/SFTP/HTTP) — CRM D251
+- **Tên gốc EN:** FA Link LIS Error (D251), 5-Step LIS Checklist (FLM2-PRT-0251-05) & HL7 Guide (BFR0001-2529)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** FilmArray Link & LIS (FLM2-PRT-0251) | **Mức độ:** warning | **Tài liệu:** FLM2-PRT-0251-05 (Tr. 1–3), BFR0001-2529 Rev 5 & 055852 (AA8 — D251/D254)
+- **Mô tả lỗi:** Kết quả từ FilmArray 2.0 không tự động đổ sang LIS / MAESTRIA hoặc lỗi cài đặt FilmArray Link (D254).
+- **Nguyên nhân:** 1. Chưa hoàn tất cấu hình BIOFIRE FILMARRAY Link Software / Electronic Report Modules hoặc sai mã ánh xạ Result Codes. 2. Tường lửa chặn cổng MLLP (HL7 1 chiều / 2 chiều) hoặc mất quyền ghi thư mục chia sẻ SMB/FTP/SFTP/HTTP(S) (XML).
+- **Cách xử lý từng bước:**
+  1. Đối chiếu đủ 5 bước chuẩn trong FLM2-PRT-0251-05: (1) Discovery chọn HL7 hay XML → (2) Security / MDS2 & mở cổng Firewall → (3) Cài BIOFIRE Link Software & LIS Driver + map Result Codes → (4) Validation gửi nhận mẫu thử theo chuẩn CLIA/ISO → (5) Go Live.
+  2. Với HL7 qua MLLP: kiểm tra IP/Port MLLP, chế độ 1 chiều/2 chiều và cấu trúc MSH/PID/OBR/OBX theo BFR0001-2529 Rev 5.
+  3. Với XML (SMB / FTP / SFTP / HTTP / HTTPS): kiểm tra quyền truy cập thư mục mạng chia sẻ và thông tin đăng nhập/chứng chỉ.
+  4. Ghi nhận sự cố lên CRM theo Profile AA8 — mã D251 (FA Link LIS) hoặc D254 (lỗi cài đặt Link).
+- **Từ khóa:** d251, d254, lis, hl7, mllp, xml, smb, sftp, flm2-prt-0251, bfr0001-2529
+
+### [Code M012 / M022 / M035] Lỗi bộ điều khiển van (M012), Khóa nắp (M022) & Quạt tản nhiệt (M035)
+- **Tên gốc EN:** M012 Valve Controller (CA25) / M022 Lid Lock (CA43) / M035 Fan Error (C508)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Valve Controller / Lid Lock / Fan (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, CA8 — CA25/CA43/C508) & ITI0025-11 (EN tr. 78)
+- **Mô tả lỗi:** System Log báo một trong các mã phần cứng chữ M: "M012" (lỗi bộ điều khiển van — CA25), "M022" (lỗi cơ cấu khóa nắp — CA43) hoặc "M035" (lỗi quạt tản nhiệt — C508).
+- **Nguyên nhân:** • M012: lỗi mạch/bộ điều khiển van khí nén. • M022: cơ cấu chốt khóa nắp bị kẹt hoặc hỏng cảm biến/solenoid khóa nắp. • M035: quạt tản nhiệt bị kẹt bụi, ngừng quay hoặc hỏng cảm biến tốc độ quạt.
+- **Cách xử lý từng bước:**
+  1. Với M022 (Lid Lock): ấn chắc nắp xuống rồi thử mở/đóng lại; tắt nguồn máy nếu nắp bị khóa cứng sau khi chạy xong (ITI0025-11 EN tr. 78).
+  2. Với M035 (Fan Error): kiểm tra khe thông gió phía sau máy không bị che chắn/bụi bẩn và nghe xem quạt có quay khi bật nguồn không.
+  3. Với M012 hoặc khi M022/M035 tái diễn sau khi Power Cycle -> xuất Data Bundle, lập Case CRM đúng mã (CA25 / CA43 / C508) và chuyển máy về Repair Center.
+- **Từ khóa:** m012, m022, m035, ca25, ca43, c508, fan, lid lock, valve, 055852
 
 ### [Code NET-CRED] Lỗi ánh xạ ổ đĩa mạng — Sai tài khoản/mật khẩu miền (Credentials Invalid)
 - **Tên gốc EN:** Map Network Drive Error: Credentials could not be validated
@@ -3504,6 +3862,19 @@
   3. Lấy bộ ống mới nguyên vẹn (kiểm tra hạn dùng và điều kiện bảo quản 15–25°C) để chuẩn bị mẫu.
 - **Từ khóa:** filmarray, biofire, torch, pouch-vol, inadequate volume, hydration, sample buffer, evaporation, leakage
 
+### [Code REPAIR / PC-SWAP] Quy trình gửi Repair Center, Máy Loaner & Quy định BẮT BUỘC giữ lại PC/Ổ cứng hỏng
+- **Tên gốc EN:** Offsite Repair Workflow, Loaner Pool & Patient Data Protection (CSN 2023-238-1)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Offsite Repair / PC Replacement (CSN 2023-238-1) | **Mức độ:** critical | **Tài liệu:** CSN 2023-238-1 (Tr. 2–4), 055852 (ERRCA802) & CSN 2024-739-2 (Tr. 6–7)
+- **Mô tả lỗi:** Thiết bị FilmArray 2.0 hỏng phần cứng cần đổi máy sửa chữa tập trung, hoặc máy tính Windows 10 gặp lỗi BSOD (F828) / mất nguồn (D253) / hỏng phần cứng (C169).
+- **Nguyên nhân:** Hầu hết sự cố phần cứng trên thiết bị FilmArray 2.0 không sửa chữa trực tiếp tại hiện trường (no field service), và máy tính 2.0 chứa dữ liệu bệnh nhân nhạy cảm.
+- **Cách xử lý từng bước:**
+  1. Gửi sửa thiết bị FilmArray 2.0 (CSN 2023-238-1, tr. 2–4): khu vực East Asia + PAC gửi về Salt Lake City Repair Center (riêng Úc/HK/Hàn/Macau/NZ/Singapore gửi Firenze Ý; Nhật gửi Tokyo). L2 Support: GCS-MOL-BIOFIRE@biomerieux.com.
+  2. Cung cấp máy thay thế Loaner cho bệnh viện (khuyến nghị kho dự phòng địa phương = 20% Installed Base; nên chạy thử 1 túi Pouch đạt chuẩn trước khi giao cho khách hàng).
+  3. QUY ĐỊNH BẮT BUỘC KHI HỎNG MÁY TÍNH (F828 BSOD / D253 / C169): TUYỆT ĐỐI KHÔNG gửi trả máy tính hoặc ổ cứng cũ ra khỏi bệnh viện để bảo vệ dữ liệu bệnh nhân — để lại PC hỏng tại khách hàng và cấp PC thay thế mới (P/N Win10 PC: 423682; Kit 2.0 mới: 424285; Kit trước 2022: FLM2-ASY-0003).
+  4. Lưu ý bảo hành & đặt linh kiện: ASPAC đặt Spare Parts từ BioFire Diagnostics; trong bảo hành hãng chịu chi phí sửa & cước chiều về (cước chiều đi do LCS chịu); hết bảo hành áp dụng đơn giá sửa chữa trọn gói cố định.
+- **Từ khóa:** repair, loaner, f828, bsod, d253, c169, 423682, 424285, flm2-asy-0003
+
 ### [Code SW-BUNDLE] Hướng dẫn xem System Log & Xuất gói Data Bundle gửi kỹ sư bioMérieux
 - **Tên gốc EN:** Error Reporting Tools: View System Log & Export Data Bundle
 - **Model:** BIOFIRE® FILMARRAY® Torch
@@ -3530,6 +3901,19 @@
   3. Chọn khoảng thời gian các lượt chạy cũ cần lưu trữ và thực hiện Archive (tính năng Archive chạy nền nên KHÔNG làm gián đoạn khả năng chạy mẫu trên các Module).
   4. Duy trì thói quen Archive định kỳ mỗi tháng 1 lần. Nếu cần hỗ trợ -> liên hệ kỹ sư bioMérieux.
 - **Từ khóa:** filmarray, biofire, torch, sw-db5000, database, 5000 runs, archive, settings
+
+### [Code SW-MSG (D250 / CA33)] Các thông báo lỗi phần mềm chuẩn trên màn hình BIOFIRE 2.0 (Serial đã dùng / Chưa cài Module / Error State)
+- **Tên gốc EN:** Standard Software Error Messages: Used Pouch Serial, Missing Pouch Module, Instrument Error State
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Software Error Messages (ITI0025-11) | **Mức độ:** warning | **Tài liệu:** BIOFIRE® FILMARRAY® 2.0 Operator's Manual ITI0025-11 (EN tr. 80–81 / VI tr. 86–88) & 055852
+- **Mô tả lỗi:** • "Pouch serial number has already been used." • "The module for the scanned pouch is not installed." (D250) • "Too many instruments with Lids Open and Pouches Inserted." • "The FilmArray instrument is in an error state / encountered an error during the run."
+- **Nguyên nhân:** Quét nhầm túi đã chạy trước đó, chưa cài đúng Pouch Module cho Panel mới (D250), mở quá nhiều nắp máy cùng lúc, hoặc thiết bị vào trạng thái lỗi cần Power Cycle.
+- **Cách xử lý từng bước:**
+  1. Pouch serial đã sử dụng: kiểm tra lại đúng túi mới, thải bỏ mọi túi đã chạy trước đó.
+  2. Chưa cài Pouch Module (D250): kiểm tra đúng phiên bản phần mềm & cài bổ sung Pouch Module tương ứng (Pouch Management — ITI0025-11 Chương 6).
+  3. Quá nhiều máy mở nắp & nạp túi: lấy túi ra hoặc đóng nắp các máy được liệt kê trong ô Next Step của cửa sổ Instrument Configuration.
+  4. Instrument Error State / Error during run: nếu đèn Xanh dương nhấp nháy báo lượt chạy đã dừng -> mở nắp lấy & thải bỏ túi (màn hình sẽ tự xóa trắng sẵn sàng cho lượt mới); nếu báo Error State -> tắt nguồn máy chờ 10 giây rồi bật lại và kiểm tra System Log.
+- **Từ khóa:** d250, ca33, pouch module, error state, serial used, invalid
 
 ### [Code SW-NOPOUCHMOD] Chưa cài đặt hoặc đang tắt Pouch Module cho loại túi hóa chất vừa chạy
 - **Tên gốc EN:** Run data was retrieved but cannot be analyzed because the <pouch type> pouch module was not installed
@@ -3582,6 +3966,65 @@
   2. Khi các Module hoàn tất lượt chạy (trạng thái rảnh Available), thực hiện khởi động lại System Base (khuyến cáo định kỳ mỗi tuần 1 lần).
   3. Cách khởi động lại chuẩn: nhấn nút Reset ở mặt sau System Base (hoặc chờ màn hình tắt hẳn rồi gạt công tắc nguồn Off -> On).
 - **Từ khóa:** filmarray, biofire, torch, sw-restart, restart, 15 days, weekly maintenance, system base
+
+### [Code T032 / T034] Lỗi quá thời gian nhiệt độ (T032 — F823) & Điện trở cảm biến nhiệt quá thấp (T034 — F824)
+- **Tên gốc EN:** Temperature Timeout Error (T032 / F823) & Temp Sense Resistance Too Low (T034 / F824)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Thermal Control (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, Catalog Profile CA8 — ERRCA801) & CSN 2023-238-1
+- **Mô tả lỗi:** Chuỗi mã lỗi đầy đủ trong System Log chứa mã chữ-số "T032" (quá thời gian gia nhiệt/làm mát — CRM F823) hoặc "T034" (điện trở cảm biến nhiệt quá thấp — CRM F824).
+- **Nguyên nhân:** 1. Quá nhiệt do khe gió bị bụi, đặt sát tường hoặc nhiệt độ phòng vượt ngưỡng 15–30°C. 2. Hỏng cảm biến nhiệt độ (thermistor) hoặc cụm gia nhiệt trên bo Thermocycler.
+- **Cách xử lý từng bước:**
+  1. Ghi lại chuỗi mã lỗi đầy đủ (T032 hoặc T034), mã CRM tương ứng (F823 hoặc F824) và số Serial thiết bị FilmArray 2.0.
+  2. Kiểm tra nhiệt độ phòng (15–30°C) và vệ sinh thông thoáng khe tản nhiệt; tắt nguồn chờ 15 phút rồi bật lại.
+  3. Nếu T032 hoặc T034 tái diễn (đặc biệt T034 lỗi phần cứng cảm biến nhiệt) -> xuất Data Bundle, cấp máy Loaner và gửi Repair Center kiểm tra nhiệt độ (CSN 2023-238-1).
+- **Từ khóa:** t032, t034, f823, f824, temperature, thermistor, 055852, ca8
+
+### [Code V019 / V030 / V039 / V041] Nhóm mã lỗi áp suất khí nén (V019, V030, V039, V041 — CRM CA01)
+- **Tên gốc EN:** Pressure Errors: V019, V030, V039, V041 [055852: CA01]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Pneumatics / Pressure (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, CA8 — CA01) & CSN 2023-238-1 (Tr. 3–4)
+- **Mô tả lỗi:** Chuỗi mã lỗi đầy đủ chứa một trong các mã áp suất "V019", "V030", "V039" hoặc "V041" (Catalog Profile CA8 — mã CRM CA01).
+- **Nguyên nhân:** Rò rỉ hệ thống khí nén/van/màng Bladder bên trong thiết bị FilmArray 2.0, lỗi cảm biến áp suất hoặc túi Pouch thủng gây tụt áp.
+- **Cách xử lý từng bước:**
+  1. Kiểm tra túi Pouch vừa lấy ra xem có vết rò dịch hay rách màng không (nếu có phải khử nhiễm ngay theo ITI0025-11 Chương 7).
+  2. Khởi động lại thiết bị và chạy thử bằng 1 túi Pouch mới. Ghi lại chính xác mã V019 / V030 / V039 / V041.
+  3. Nếu lỗi lặp lại -> mở Case CRM theo Profile CA8 mã CA01, đính kèm Data Bundle, cấp máy Loaner và gửi máy về Repair Center thực hiện Manifold Test.
+- **Từ khóa:** v019, v030, v039, v041, ca01, pressure, manifold, 055852
+
+### [Code V033 / V042 / V043] Nhóm mã lỗi thanh hàn túi Pouch (V033, V042, V043 — CRM CA06)
+- **Tên gốc EN:** Seal Bar Errors: V033, V042, V043 [055852: CA06]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Seal Bar (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, CA8 — CA06)
+- **Mô tả lỗi:** Chuỗi mã lỗi đầy đủ chứa "V033", "V042" hoặc "V043" liên quan cụm thanh hàn túi (Seal Bar — CRM CA06).
+- **Nguyên nhân:** Thanh hàn túi Pouch không đạt nhiệt độ/hành trình hàn, túi đặt lệch trong khoang hoặc hỏng cụm Seal Bar.
+- **Cách xử lý từng bước:**
+  1. Kiểm tra túi Pouch không bị kẹt/lệch và tắt bật lại nguồn thiết bị FilmArray 2.0.
+  2. Nếu lỗi V033 / V042 / V043 lặp lại -> xuất Data Bundle, lập Case CRM mã CA06 (Profile CA8) và gửi máy về Repair Center.
+- **Từ khóa:** v033, v042, v043, ca06, seal bar, 055852
+
+### [Code V040] Kẹt động cơ rung phá vỡ tế bào (V040 — Bead Motor Stall / CRM CA04)
+- **Tên gốc EN:** V040 Bead Motor Stall [055852: CA04]
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** Bead Beater Motor (CA8) | **Mức độ:** critical | **Tài liệu:** 055852 Rev 06.A (2026-02, CA8 — CA04)
+- **Mô tả lỗi:** Chuỗi mã lỗi đầy đủ chứa "V040" hoặc thông báo kẹt động cơ Bead Motor (động cơ lắc bi phá vỡ màng tế bào vi sinh vật ở bước ly giải mẫu).
+- **Nguyên nhân:** Động cơ Bead Beater bị kẹt cơ khí, lỏng ốc/cụm truyền động (F825) hoặc hỏng motor/mạch điều khiển motor.
+- **Cách xử lý từng bước:**
+  1. Lắng nghe xem máy có tiếng kêu cơ khí bất thường hay không; tắt nguồn máy, lấy túi ra và kiểm tra khoang đặt túi có dị vật không.
+  2. Khởi động lại nguồn và thử chạy lại. Nếu V040 tái diễn -> không tự tháo máy tại hiện trường, xuất Data Bundle, mở Case CRM mã CA04 (Profile CA8) và gửi Repair Center.
+- **Từ khóa:** v040, ca04, bead motor, stall, lysis, 055852
+
+### [Code VILINK V5 / BUNDLE] Cấu hình VILINK® V5 (Poppy Release) & Xuất Data Bundle gửi L2 Support
+- **Tên gốc EN:** VILINK® V5 Configuration (CSN 2024-739-2) & Create Data Bundle (ITI0025-11 p.82–83)
+- **Model:** BIOFIRE® FILMARRAY® 2.0
+- **Phân hệ:** VILINK® V5 & Data Bundle (CSN 2024-739-2) | **Mức độ:** info | **Tài liệu:** CSN 2024-739-2 (Tr. 2–7) & ITI0025-11 (EN tr. 82–83)
+- **Mô tả lỗi:** Cần kết nối FilmArray 2.0 lên VILINK® V5 (hỗ trợ từ xa, giám sát dữ liệu XML hằng ngày, cập nhật phần mềm từ xa) hoặc cần xuất Data Bundle gửi phân tích sự cố.
+- **Nguyên nhân:** Yêu cầu đúng phiên bản FA 2.0 IVD SW ≥ v2.2.3.0 (FSS 2023 trở lên cho Remote SW Update), khớp Part Number với SAP-CRM và thực hiện bước cài thủ công SIP của Poppy Release.
+- **Cách xử lý từng bước:**
+  1. Điều kiện VILINK® V5 (CSN 2024-739-2, tr. 2–7): FA 2.0 IVD SW ≥ v2.2.3.0 trên Windows 10 64-bit, License 421070 / Connection ref 2303801, khách hàng ký GMRC & mở Firewall tới VILINK EU server + GAS.
+  2. Khai báo khớp chính xác Part Number trên VILINK Agent: Kit 2.0 trước 2022 = `FLM2-ASY-0003` (S/N KIT-MXL...); Kit 2.0 mới 2022 = `424285`; PC nâng cấp Win 10 riêng = `423682` (S/N MXL...).
+  3. Poppy Release (Action #7, tr. 3 & 5): tải bộ cài VILINK V5 Agent từ GCS Portal ("VILINK installer") và thực hiện bước cấu hình thủ công FILMARRAY (SIP) sau khi cài Agent.
+  4. Xuất Data Bundle (ITI0025-11 EN tr. 82–83): bấm 1 chạm "Send Data Bundle To Support" trên giao diện (nếu có VILINK), HOẶC vào Browse Runs → chuột phải vào lượt chạy → chọn "Create Data Bundle" lưu file zip gửi GCS-MOL-BIOFIRE@biomerieux.com.
+- **Từ khóa:** vilink, v5, poppy, 421070, 2303801, data bundle, create data bundle, sip
 
 ## HỆ THỐNG: VIDAS® (56 mã lỗi)
 
@@ -4265,7 +4708,7 @@
 ---
 
 # Kho Mã lỗi Troubleshooting — VITEK® MS V3.3 & MAESTRIA™ 5.1.7
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18
 
 ## HỆ THỐNG: VITEK® MS (64 mã lỗi)
 
@@ -5553,7 +5996,7 @@
 ---
 
 # Thông báo An toàn FSCA / CSN / FCA bioMérieux (26 bản tin)
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18
 
 ## [CSN] CSN 2025-1098-1 — MAESTRIA™ — Phát hành máy tính MAESTRIA PC FlexPro Gen2 (Windows 11 LTSC 2024) & bắt buộc dùng công cụ BRT V2.0
 - **Thiết bị:** MAESTRIA™
@@ -5973,7 +6416,7 @@
 ---
 
 # Bảng Điểm gãy Kháng sinh đồ CLSI M100 Ed36 & EUCAST v16.1 (2026) + Đề kháng Tự nhiên
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15 (730 ngưỡng điểm gãy, 16 quy tắc đề kháng nội tại)
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18 (730 ngưỡng điểm gãy, 16 quy tắc đề kháng nội tại)
 
 ## PHẦN 1: QUY TẮC ĐỀ KHÁNG TỰ NHIÊN (INTRINSIC RESISTANCE) & LƯU Ý VITEK 2 AES
 
@@ -6880,25 +7323,71 @@
 
 ---
 
-# Nhật ký Ca xử lý (Service Logs) & Danh mục Thư viện Tài liệu Chính hãng (137 PDF)
-> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-15
+# Nhật ký Ca xử lý (Service Logs), Danh sách Máy Lắp Đặt (Installed Base) & Thư viện Tài liệu (145 PDF)
+> Xuất từ bMX Clinical & Field Support Hub — Cập nhật: 2026-12-18
 > Địa chỉ cổng web: https://ngoc220700-vietnam.github.io/bmx-support-hub/
 
-## PHẦN 1: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — 6 CA)
+## PHẦN 1: DANH SÁCH KHÁCH HÀNG & MÁY LẮP ĐẶT (INSTALLED BASE — 24 BỆNH VIỆN / 41 MÁY)
+
+| STT | Bệnh viện / Đơn vị | Tỉnh | Hệ thống | Module | Phiên bản SW | S/N | Thẻ / Panel | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Bệnh viện 211 | Gia Lai | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 2 | Bệnh viện C Đà Nẵng | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 3 | Bệnh viện C Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0015 | VTK2 V10.00.0 | - | - | - |
+| 4 | Bệnh viện Đa khoa Hải Châu | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.40 | - | - | - |
+| 5 | Bệnh viện Đa khoa Khánh Hòa | Khánh Hòa | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0240 | BTA 3D B.50 | - | - | - |
+| 6 | Bệnh viện Đa khoa khu vực miền núi phía Bắc Quảng Nam | Quảng Nam | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V9.04.4 | - | - | - |
+| 7 | Bệnh viện Đa khoa Quảng Ngãi | Quảng Ngãi | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V9.04.4 | - | - | - |
+| 8 | Bệnh viện Đa khoa Trung tâm tỉnh Gia Lai | Bình Định | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.40 | - | - | - |
+| 9 | Bệnh viện Đa khoa Trung tâm tỉnh Gia Lai | Bình Định | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0240 | BTA 3D B.50 | - | - | - |
+| 10 | Bệnh viện Đa khoa Trung tâm tỉnh Gia Lai | Bình Định | FilmArray | SYS-FILMARRAY TORCH 1 | BIOFIRE TORCH V3.3.8.11 | - | - | Hệ thống Torch #1 |
+| 11 | Bệnh viện Đa khoa Trung tâm tỉnh Gia Lai | Bình Định | FilmArray | SYS-FILMARRAY TORCH 1 | BIOFIRE TORCH V3.3.8.11 | - | - | Hệ thống Torch #2 |
+| 12 | Bệnh viện Đa khoa vùng Tây Nguyên | Đắk Lắk | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 13 | Bệnh viện Đà Nẵng | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 14 | Bệnh viện Đà Nẵng | Đà Nẵng | Stainer/Khác | SYS-PREVICOLOR | PREVI COLOR SW0314-03B | - | - | Máy nhuộm Gram tự động PREVI Color Gram |
+| 15 | Bệnh viện Đà Nẵng | Đà Nẵng | Stainer/Khác | SYS-RAL TB STAINER | Ral 03.41 | - | - | Máy nhuộm lao tự động RAL TB Stainer |
+| 16 | Bệnh viện Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V10.00.0 | - | - | - |
+| 17 | Bệnh viện Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0060 | VTK2 V10.00.0 | - | - | - |
+| 18 | Bệnh viện Đại học Y Dược BMT | Đắk Lắk | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 19 | Bệnh viện Gia Đình Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V10.00.0 | - | - | - |
+| 20 | Bệnh viện Nhiệt đới Khánh Hòa | Khánh Hòa | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 21 | Bệnh viện Phụ sản - Nhi Đà Nẵng | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 22 | Bệnh viện Phụ sản - Nhi Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0060 | VTK2 V9.04.4 | - | - | - |
+| 23 | Bệnh viện Quân Y 17 | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 24 | Bệnh viện quân y 268 | Huế | VIDAS | SYS-MiniVIDAS | MINIVIDAS 5.6.1 | - | - | - |
+| 25 | Bệnh viện Thiện Hạnh | Đắk Lắk | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0120 | BTA 3D B.50 | - | - | - |
+| 26 | Bệnh viện Trung ương Huế | Huế | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 27 | Bệnh viện Trung ương Huế | Huế | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0240 | BTA 3D B.50 | - | - | - |
+| 28 | Bệnh viện Trung ương Huế | Huế | FilmArray | SYS-FILMARRAY TORCH 1 | BIOFIRE TORCH V3.3.8.11 | - | - | Hệ thống Torch #1 |
+| 29 | Bệnh viện Trung ương Huế | Huế | FilmArray | SYS-FILMARRAY TORCH 1 | BIOFIRE TORCH V3.3.8.11 | - | - | Hệ thống Torch #2 |
+| 30 | Bệnh viện Trung ương Huế | Huế | MAESTRIA | SYS-MYLA-MAESTRIA | MYLA 4.9.1 | - | - | Middleware MYLA 4.9.1 |
+| 31 | Bệnh viện Trung ương Huế | Huế | VITEK 2 | SYS-VITEK 2C 0060 | VTK2 V10.00.0 | - | - | Máy VITEK 2C #1 (V10.00.0) |
+| 32 | Bệnh viện Trung ương Huế | Huế | VITEK 2 | SYS-VITEK 2C 0060 | VTK2 V9.04.4 | - | - | Máy VITEK 2C #2 (V9.04.4) |
+| 33 | Bệnh viện trường ĐH Y Dược Huế | Huế | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0240 | BTA 3D B.50 | - | - | - |
+| 34 | Bệnh viện trường ĐH Y Dược Huế | Huế | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V10.00.0 | - | - | - |
+| 35 | Bệnh viện Vinmec Đà Nẵng | Đà Nẵng | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 36 | Bệnh viện Vinmec Đà Nẵng | Đà Nẵng | VITEK 2 | SYS-VITEK 2C 0030 | VTK2 V9.04.4 | - | - | - |
+| 37 | Bệnh viện Vinmec Nha Trang | Khánh Hòa | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 38 | Phòng Khám Gia Đình Đà Nẵng | Đà Nẵng | VIDAS | SYS-VIDAS KUBE | VIDAS KUBE 1.3.4 | - | - | - |
+| 39 | Phu Yen General Hospital | Phú Yên | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 40 | Viện Pasteur Nha Trang | Khánh Hòa | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+| 41 | Viện vệ sinh dịch tễ Tây Nguyên | Đắk Lắk | BACT/ALERT 3D | SYS-BacT/ALERT 3D 0060 | BTA 3D B.50 | - | - | - |
+
+## PHẦN 2: NHẬT KÝ CA XỬ LÝ THỰC TẾ (SERVICE LOGS — 6 CA)
 
 ### [2026-12-11] BV Miền Núi Phía Bắc Quảng Nam — VITEK 2 (Troubleshooting)
 - **Trạng thái:** resolved | **Thời lượng:** 1 giờ
 - **Tóm tắt sự cố:** Lỗi Card Terminated
 - **Chi tiết xử lý:** Nhờ KS hướng dẫn vệ sinh máy
 
-### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D (Troubleshooting)
-- **Trạng thái:** resolved | **Thời lượng:** 1 giờ
-- **Tóm tắt sự cố:** HD XEM THÔNG TIN CHAI
-
-### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D / Model: BACT/ALERT® 3D (120 / 240 / Select) (Troubleshooting)
+### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D (BACT/ALERT® 3D (120 / 240 / Select)) (Troubleshooting)
 - **Trạng thái:** resolved | **Thời lượng:** 1 giờ
 - **Tóm tắt sự cố:** MÁY LỖI NGUỒN
 - **Chi tiết xử lý:** Tắt nguồn bật lại máy xài ok
+
+### [2026-12-10] BV Đà Nẵng — BACT/ALERT 3D (Troubleshooting)
+- **Trạng thái:** resolved | **Thời lượng:** 1 giờ
+- **Tóm tắt sự cố:** HD XEM THÔNG TIN CHAI
 
 ### [2026-12-03] BV Sản Nhi ĐN — BACT/ALERT 3D (Troubleshooting)
 - **Trạng thái:** resolved | **Thời lượng:** 1 giờ
@@ -6915,7 +7404,7 @@
 - **Tóm tắt sự cố:** LỖI MẤT KẾT NỐI
 - **Chi tiết xử lý:** Hướng dẫn KH kết nối lại với web page
 
-## PHẦN 2: DANH MỤC THƯ VIỆN MANUAL, SERVICE MANUAL & IFU HÓA CHẤT (137 TÀI LIỆU PDF)
+## PHẦN 3: DANH MỤC THƯ VIỆN MANUAL, SERVICE MANUAL & IFU HÓA CHẤT (145 TÀI LIỆU PDF)
 
 ### VITEK® 2 / COMPACT PRO (30 PDF)
 - **[quick_guide] Quick Guide VITEK 2 Compact** | Model: *VITEK® 2 Compact* | Phiên bản: `V2C` (2024) — Hướng dẫn thao tác nhanh VITEK 2 Compact | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/vitek2/quick-guide-v2c.pdf
@@ -6978,8 +7467,9 @@
 - **[tech_bulletin] CSN 4777-1 — VIRTUO Handling Duplicate Bottle IDs** | Phiên bản: `CSN 4777-1` (2023) — Xử lý lỗi trùng mã vạch chai (Duplicate Bottle ID) trên VIRTUO | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/virtuo/csn-4777-1-duplicate-bottle-ids.pdf
 - **[user_manual] BACT/ALERT VIRTUO System User Manual (Rel 3.1)** | Phiên bản: `Rel 3.1 (050574-02)` (2022) — Hướng dẫn sử dụng BACT/ALERT VIRTUO bản Release 3.1 | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/virtuo/virtuo-system-um-rel31.pdf
 
-### BIOFIRE® FILMARRAY® (21 PDF)
+### BIOFIRE® FILMARRAY® (29 PDF)
 - **[quick_guide] BIOFIRE FilmArray — Tổng quan tất cả các Panel xét nghiệm (Brochure)** | Model: *Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `All Panels` (2024) — Danh mục tác nhân trên tất cả các panel BIOFIRE | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/biofire-all-panels-brochure.pdf
+- **[quick_guide] BIOFIRE® FILMARRAY® — Additional Control Failure FAQ (FAQ 16253)** | Model: *BIOFIRE® FILMARRAY® 2.0 / BIOFIRE® FILMARRAY® Torch / Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `FAQ 16253` (2021) — Hướng dẫn phân tích & xử lý chuyên sâu các trường hợp thất bại Chứng nội (Control Failure / Shifted Tm) từ GCS Portal. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/biofire-control-failure-faq-16253.pdf
 - **[quick_guide] BIOFIRE® FILMARRAY® 2.0 & Torch — LIS Interface Checklist (FLM2-PRT-0251 Rev 5)** | Model: *BIOFIRE® FILMARRAY® Torch / BIOFIRE® FILMARRAY® 2.0* | Phiên bản: `FLM2-PRT-0251 Rev 5` (2025) — Checklist cấu hình & kiểm tra kết nối LIS cho FilmArray 2.0 và FilmArray Torch | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-lis-interface-checklist-flm2-prt-0251.pdf
 - **[quick_guide] Quick Guide Panel BIOFIRE BCID2 (VN)** | Model: *Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `BCID2 QG` (2024) — Hướng dẫn thao tác nhanh túi Pouch BCID2 | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/qg-bcid2-vi.pdf
 - **[quick_guide] Quick Guide Panel BIOFIRE GI (VN)** | Model: *Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `GI QG` (2024) — Hướng dẫn thao tác nhanh túi Pouch GI | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/qg-gi-vi.pdf
@@ -6996,10 +7486,17 @@
 - **[service_manual] BIOFIRE FilmArray Torch — Operator / Engineering Manual (EN)** | Model: *BIOFIRE® FILMARRAY® Torch* | Phiên bản: `Torch EM-EN` (2024) — Tài liệu vận hành & kỹ thuật FilmArray Torch | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-torch-em-en.pdf
 - **[service_manual] BIOFIRE® & FILMARRAY® — Instrument Failure Handling Process & Troubleshooting (CSN 2023-238-1)** | Model: *BIOFIRE® FILMARRAY® Torch / BIOFIRE® FILMARRAY® 2.0* | Phiên bản: `CSN 2023-238-1 (2026-03)` (2026) — Quy trình chuẩn FSE xử lý lỗi thiết bị & Troubleshooting cho cả FilmArray Torch và FilmArray 2.0 | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-failure-handling-troubleshooting-2023-238-1.pdf
 - **[service_manual] BIOFIRE® FILMARRAY® — HL7 Interface Driver Development Guide (BFR0001-2529 Rev 5)** | Model: *Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `BFR0001-2529 Rev 5` (2025) — Đặc tả giao thức HL7 chính thức để kết nối hệ thống BIOFIRE® FILMARRAY® với LIS / Middleware | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-hl7-driver-dev-guide-bfr0001-2529.pdf
+- **[service_manual] BIOFIRE® FILMARRAY® 2.0 — Windows 10 Technical Note (BFR0000-5926 / CSN 4761-1)** | Model: *BIOFIRE® FILMARRAY® 2.0* | Phiên bản: `BFR0000-5926 (CSN 4761-1)` (2021) — Ghi chú kỹ thuật triển khai, cấu hình & xử lý sự cố máy tính Windows 10 dành riêng cho hệ thống BIOFIRE® FILMARRAY® 2.0. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-20-win10-tech-note-bfr0000-5926.pdf
 - **[service_manual] BIOFIRE® FILMARRAY® Torch — Computer Base Field Service Manual (069765 R05 A)** | Model: *BIOFIRE® FILMARRAY® Torch* | Phiên bản: `069765 R05 A (CSN 2026-1352-0)` (2026) — Tài liệu Service Manual chính thức mới nhất từ GCS Portal cho hệ thống BIOFIRE® FILMARRAY® Torch (Computer Base) | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-torch-service-manual-069765-r05a.pdf
+- **[service_manual] BIOFIRE® Master Error Codes Procedure — Catalog Profiles AA8/CA8/CC9/B46 (055852 Rev 06.A)** | Model: *BIOFIRE® FILMARRAY® 2.0 / BIOFIRE® FILMARRAY® Torch / Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `055852 Rev 06.A (2026-02)` (2026) — Quy trình mã lỗi chính thức của bioMérieux GCS Portal (2026-02) cho toàn hệ thống BIOFIRE: FilmArray 2.0 (CA8), Torch (CC9), Core Software (AA8) & Reagent/Pouch (B46). | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/biofire-error-codes-procedure-055852-rev06a.pdf
 - **[tech_bulletin] BIOFIRE® & VILINK® — VILINK Configuration for BIOFIRE Systems (CSN 2024-739-2)** | Model: *Dùng chung (Panels IFU / LIS / VILINK)* | Phiên bản: `CSN 2024-739-2` (2025) — Thông báo kỹ thuật hướng dẫn cấu hình kết nối VILINK từ xa cho các hệ thống BIOFIRE | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-vilink-config-csn-2024-739-2.pdf
+- **[tech_bulletin] CRM 2025-1050-1 — BIOFIRE® TORCH Barcode Scanner Field Error Guidance** | Model: *BIOFIRE® FILMARRAY® Torch* | Phiên bản: `CRM 2025-1050-1 (2026-04)` (2026) — Hướng dẫn xử lý lỗi đầu đọc mã vạch hiện trường (Barcode Scanner Field Error) dành riêng cho BIOFIRE® FILMARRAY® Torch. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-torch-barcode-error-crm-2025-1050-1.pdf
 - **[tech_bulletin] CRM 2025-1050-1 — BIOFIRE® TORCH® Barcode Scanner Field Error Guidance** | Model: *BIOFIRE® FILMARRAY® Torch* | Phiên bản: `CSN 2025-1050-1 (FA-049555)` (2026) — Xử lý lỗi đầu đọc mã vạch CR8073/CR8013 trên Torch (tắt Fast Startup, mã CC004969_09, thay FRU 6209807) | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/fsca/csn-2025-1050-1-biofire-torch-barcode-scanner.pdf
+- **[tech_bulletin] CSN 2023-434-C — FILMARRAY® System Software 2023 Release (FSS 2023)** | Model: *BIOFIRE® FILMARRAY® 2.0 / BIOFIRE® FILMARRAY® Torch* | Phiên bản: `CSN 2023-434-C (2024-10)` (2024) — Tài liệu phát hành & nâng cấp phần mềm FILMARRAY® System Software 2023 (FSS 2023) cho cả FilmArray 2.0 và Torch. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-fss-2023-release-csn-2023-434-c.pdf
+- **[tech_bulletin] CSN 2026-1400-0 — BIOFIRE® Systems Preventative Maintenance Technical Note** | Model: *BIOFIRE® FILMARRAY® 2.0 / BIOFIRE® FILMARRAY® Torch* | Phiên bản: `CSN 2026-1400-0 (2026)` (2026) — Thông báo kỹ thuật GCS Portal về quy trình bảo dưỡng phòng ngừa (PM) cho hệ thống BIOFIRE® FILMARRAY® 2.0 & Torch. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/biofire-pm-tech-note-csn-2026-1400-0.pdf
 - **[user_manual] BIOFIRE FilmArray Torch — Hướng dẫn sử dụng (Tiếng Việt)** | Model: *BIOFIRE® FILMARRAY® Torch* | Phiên bản: `Torch VN` (2024) — User Manual máy FilmArray Torch bản Tiếng Việt | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-torch-um-vn.pdf
+- **[user_manual] BIOFIRE® FILMARRAY® 2.0 — Hướng dẫn sử dụng Tiếng Việt (ITI0025-11)** | Model: *BIOFIRE® FILMARRAY® 2.0* | Phiên bản: `ITI0025-11 (2026-07)` (2026) — Operator's Manual chính hãng Tiếng Việt mới nhất cho BIOFIRE® FILMARRAY® 2.0 (từ bioMérieux Resource Center, Jul 2026) — đầy đủ quy trình vận hành, bảo trì & bảng mã lỗi chẩn đoán. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-20-um-vi-iti0025-11.pdf
+- **[user_manual] BIOFIRE® FILMARRAY® 2.0 — Operator's Manual CE IVD (EN — ITI0025-11)** | Model: *BIOFIRE® FILMARRAY® 2.0* | Phiên bản: `ITI0025-11 (2026-07)` (2026) — Official English CE IVD Operator's Manual for BIOFIRE® FILMARRAY® 2.0 (Resource Center, Jul 2026) — full Troubleshooting & Diagnostic Error Codes. | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/filmarray/filmarray-20-um-en-iti0025-11.pdf
 
 ### VIDAS® (15 PDF)
 - **[quick_guide] Hướng dẫn sử dụng nhanh máy VIDAS (VN)** | Model: *VIDAS® / miniVIDAS®* | Phiên bản: `Tiếng Việt` (2024) — Hướng dẫn vận hành nhanh VIDAS tiếng Việt | Link PDF: https://ngoc220700-vietnam.github.io/bmx-support-hub/library/vidas/hdsd-nhanh-vidas-vn.pdf
