@@ -45,6 +45,11 @@ import {
   LIVE_GEMINI_LOGS_MD_URL,
   LIVE_GEMINI_FULL_MD_URL
 } from '../services/github-sync-service.js';
+import {
+  DEFAULT_GCS_PWGEN_URL,
+  getGcsPwGenUrl,
+  saveGcsPwGenUrl
+} from '../services/gcs-links.js';
 
 export async function renderSettings(container, app) {
   const aiConfig = app.state.aiConfig || { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', baseUrl: '' };
@@ -224,6 +229,26 @@ export async function renderSettings(container, app) {
         </div>
         <div class="form-hint" style="margin-top:5px;">Lưu ý bảo mật: Mã ghép nối chứa Token GitHub cá nhân của bạn — chỉ dùng trên các thiết bị của riêng bạn, không chia sẻ cho người khác.</div>
       </div>
+    </div>
+
+    <!-- LIÊN KẾT GCS PORTAL PASSWORD GENERATOR -->
+    <div class="card" style="margin-bottom:18px; border-left:4px solid #D97706;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px; color:#B45309;">${icon('key', 18)} GCS Portal — Password Generator</h3>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+            Liên kết trực tiếp tới trang tạo mật khẩu kỹ thuật theo máy trên GCS Portal (dùng phiên đăng nhập SSO bioMérieux của trình duyệt, tự động sao chép S/N khi mở từ mục <strong>Khách hàng &amp; Máy</strong>).
+          </div>
+        </div>
+        <a href="${escapeHTML(getGcsPwGenUrl())}" target="_blank" rel="noopener noreferrer" id="btn-settings-open-pwgen" class="btn btn-primary btn-sm" style="text-decoration:none;">
+          ${icon('external', 14)} Mở Password Generator
+        </a>
+      </div>
+      <form id="gcs-pwgen-form" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input type="url" class="input mono" id="inp-gcs-pwgen-url" value="${escapeHTML(getGcsPwGenUrl())}" placeholder="${escapeHTML(DEFAULT_GCS_PWGEN_URL)}" style="flex:1; min-width:240px; font-size:12.5px;" />
+        <button type="submit" class="btn btn-secondary btn-sm">${icon('check', 14)} Lưu URL</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-pwgen-url">Mặc định</button>
+      </form>
     </div>
 
     <!-- LIÊN KẾT GEMINI PRO (GEMINI GEM & NOTEBOOKLM) -->
@@ -721,6 +746,32 @@ export async function renderSettings(container, app) {
     } catch (err) {
       showToast(`Lỗi khôi phục JSON: ${err.message}`, 'error');
     }
+  });
+
+  // Lưu / khôi phục URL GCS Password Generator
+  container.querySelector('#gcs-pwgen-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    try {
+      const savedUrl = saveGcsPwGenUrl(container.querySelector('#inp-gcs-pwgen-url')?.value);
+      const sbLink = document.getElementById('sidebar-gcs-pwgen');
+      if (sbLink) sbLink.href = savedUrl;
+      const openBtn = container.querySelector('#btn-settings-open-pwgen');
+      if (openBtn) openBtn.href = savedUrl;
+      showToast('Đã lưu đường dẫn GCS Password Generator!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  container.querySelector('#btn-reset-pwgen-url')?.addEventListener('click', () => {
+    const defUrl = saveGcsPwGenUrl('');
+    const inp = container.querySelector('#inp-gcs-pwgen-url');
+    if (inp) inp.value = defUrl;
+    const sbLink = document.getElementById('sidebar-gcs-pwgen');
+    if (sbLink) sbLink.href = defUrl;
+    const openBtn = container.querySelector('#btn-settings-open-pwgen');
+    if (openBtn) openBtn.href = defUrl;
+    showToast('Đã khôi phục URL mặc định của GCS Password Generator.', 'info');
   });
 
   // Load sample CLSI/EUCAST optionally

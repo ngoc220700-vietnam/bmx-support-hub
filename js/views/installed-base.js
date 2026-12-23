@@ -13,6 +13,7 @@ import {
 } from '../services/github-sync-service.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
+import { getGcsPwGenUrl, notifyGcsPasswordCopy } from '../services/gcs-links.js';
 
 const OTHER_PRODUCT = {
   id: 'other',
@@ -428,6 +429,7 @@ export function renderInstalledBase(container, app, options = {}) {
                         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                           <button class="btn btn-sm btn-primary btn-ib-log" data-id="${m.id}" title="Tạo Service Log điền sẵn thông tin máy này">${icon('clipboard', 13)} + Log</button>
                           ${m.productId !== 'other' ? `<button class="btn btn-sm btn-secondary btn-ib-ts" data-id="${m.id}" title="Mở bảng mã lỗi Troubleshooting cho dòng máy này">${icon('wrench', 13)} Mã lỗi</button>` : ''}
+                          <a href="${escapeHTML(getGcsPwGenUrl())}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary btn-ib-pwgen" data-id="${m.id}" title="${m.serialNumber ? `Sao chép S/N (${escapeHTML(m.serialNumber)}) & mở GCS Password Generator` : 'Mở GCS Password Generator'}" style="text-decoration:none; color:#B45309; border-color:rgba(217,119,6,0.4);">${icon('key', 13)} Pass</a>
                           <button class="btn-icon btn-ib-edit" data-id="${m.id}" title="Cập nhật S/N, SW Version, ghi chú">${icon('edit', 15)}</button>
                           <button class="btn-icon btn-ib-del" data-id="${m.id}" title="Xóa máy khỏi danh sách" style="color:var(--danger);">${icon('trash', 15)}</button>
                         </div>
@@ -479,6 +481,7 @@ export function renderInstalledBase(container, app, options = {}) {
                       <td>
                         <div style="display:flex; gap:4px; align-items:center;">
                           <button class="btn btn-sm btn-primary btn-ib-log" data-id="${m.id}" style="padding:3px 7px; font-size:11.5px;">+ Log</button>
+                          <a href="${escapeHTML(getGcsPwGenUrl())}" target="_blank" rel="noopener noreferrer" class="btn-icon btn-ib-pwgen" data-id="${m.id}" title="${m.serialNumber ? `Sao chép S/N (${escapeHTML(m.serialNumber)}) & mở GCS Password Generator` : 'Mở GCS Password Generator'}" style="color:#B45309;">${icon('key', 14)}</a>
                           <button class="btn-icon btn-ib-edit" data-id="${m.id}" title="Sửa">${icon('edit', 14)}</button>
                           <button class="btn-icon btn-ib-del" data-id="${m.id}" title="Xóa" style="color:var(--danger);">${icon('trash', 14)}</button>
                         </div>
@@ -714,6 +717,14 @@ export function renderInstalledBase(container, app, options = {}) {
         app.filters.productId = m.productId;
         app.filters.modelId = m.modelId || 'all';
         app.navigate('troubleshooting', { productId: m.productId, modelId: m.modelId || 'all' });
+      });
+    });
+
+    container.querySelectorAll('.btn-ib-pwgen').forEach((link) => {
+      link.addEventListener('click', () => {
+        const m = items.find((x) => x.id === link.dataset.id);
+        if (!m) return;
+        notifyGcsPasswordCopy({ serialNumber: m.serialNumber, moduleName: m.moduleName, customer: m.customer });
       });
     });
 

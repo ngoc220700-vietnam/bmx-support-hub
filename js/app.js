@@ -7,6 +7,7 @@ import { icon } from './components/icons.js';
 import { openModal, showToast } from './components/toast.js';
 import { openPdfViewer } from './components/pdf-viewer.js';
 import { getActiveSession, logoutSession } from './services/auth-service.js';
+import { getGcsPwGenUrl } from './services/gcs-links.js';
 import {
   getGitHubSyncConfig,
   isGitHubSyncConfigured,
@@ -271,6 +272,11 @@ const app = {
                 <span class="nav-badge hidden" id="nav-badge-${item.id}"></span>
               </button>
             `).join('')}
+            <a class="nav-item" id="sidebar-gcs-pwgen" href="${escapeHTML(getGcsPwGenUrl())}" target="_blank" rel="noopener noreferrer" title="Mở GCS Portal Password Generator (bioMérieux)" style="text-decoration:none;">
+              ${icon('key', 18)}
+              <span>Password Generator</span>
+              <span style="margin-left:auto; opacity:0.65; display:inline-flex;">${icon('external', 13)}</span>
+            </a>
 
             <div class="nav-section-label" style="margin-top:10px;">7 Hệ thống &amp; Model</div>
             ${PRODUCTS.map((p) => `

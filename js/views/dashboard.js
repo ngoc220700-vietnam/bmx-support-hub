@@ -3,6 +3,7 @@
 import { PRODUCTS, PRODUCT_MAP, itemMatchesModel } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { escapeHTML } from '../services/pdf-service.js';
+import { getGcsPwGenUrl } from '../services/gcs-links.js';
 
 function formatNoticeChip(n) {
   const type = String(n.type || '').trim();
@@ -194,6 +195,13 @@ export function renderDashboard(container, app) {
               <span style="font-size:12.5px; color:var(--text-secondary);">Tra cứu cấu hình máy, SW, S/N và danh bạ Khoa Vi sinh (Gọi / Zalo 1 chạm) — liên kết FSCA/CSN &amp; Service Log.</span>
             </div>
           </div>
+          <a href="${escapeHTML(getGcsPwGenUrl())}" target="_blank" rel="noopener noreferrer" id="dash-gcs-pwgen-card" class="card card-interactive" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2); text-decoration:none; color:inherit;">
+            <div class="stat-icon" style="background:rgba(217,119,6,0.14); color:#D97706; width:38px; height:38px;">${icon('key', 20)}</div>
+            <div style="flex:1;">
+              <strong style="display:flex; align-items:center; gap:6px; font-size:14px;">GCS Password Generator (bioMérieux) <span style="opacity:0.65;">${icon('external', 13)}</span></strong>
+              <span style="font-size:12.5px; color:var(--text-secondary);">Mở nhanh công cụ tạo mật khẩu kỹ thuật theo từng hệ thống máy trên GCS Portal.</span>
+            </div>
+          </a>
           <div class="card card-interactive" data-nav="clsi" style="padding:13px 15px; display:flex; align-items:center; gap:12px; background:var(--bg-surface-2);">
             <div class="stat-icon" style="background:rgba(5,150,105,0.14); color:#059669; width:38px; height:38px;">${icon('microscope', 20)}</div>
             <div>
