@@ -16,6 +16,90 @@ import {
 let currentPdfDoc = null;
 const LAST_PAGE_KEY = 'bmx_pdf_last_page_v1';
 
+function buildSafePdfFilename(manual) {
+  const raw = String(manual?.fileName || manual?.title || 'document').trim();
+  const safe = raw.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ');
+  return safe.toLowerCase().endsWith('.pdf') ? safe : `${safe}.pdf`;
+}
+
+function isIosTouchDevice() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+// Hàm tải PDF dùng chung toàn ứng dụng (hỗ trợ cả Desktop, iPhone/iPad PWA Share/Save, IndexedDB Offline & fileUrl)
+export async function downloadManualPdf(manual, existingBlob = null) {
+  if (!manual) {
+    showToast('Không tìm thấy thông tin tài liệu PDF.', 'error');
+    return false;
+  }
+  const fileName = buildSafePdfFilename(manual);
+  let blob = existingBlob || null;
+
+  try {
+    if (!blob && manual.id) {
+      const blobRec = await getById(STORES.PDF_BLOBS, manual.id);
+      if (blobRec?.blob) blob = blobRec.blob;
+    }
+
+    if (!blob && manual.fileUrl) {
+      if ((manual.fileSize || 0) >= 2 * 1024 * 1024) {
+        showToast(`Đang chuẩn bị tải "${manual.title}" (${formatFileSize(manual.fileSize)})...`, 'info', 2600);
+      }
+      const res = await fetch(manual.fileUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rawBlob = await res.blob();
+      blob = rawBlob.type === 'application/pdf' ? rawBlob : new Blob([rawBlob], { type: 'application/pdf' });
+    }
+
+    if (!blob) {
+      showToast('Không tìm thấy dữ liệu tệp PDF để tải về.', 'error');
+      return false;
+    }
+
+    // Trên iPhone / iPad (đặc biệt chế độ PWA màn hình chính), Web Share API cho phép bấm 1 chạm "Lưu vào Tệp" hoặc gửi thẳng Zalo/Mail
+    if (isIosTouchDevice() && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      try {
+        const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({ files: [pdfFile], title: manual.title || fileName });
+          return true;
+        }
+      } catch (shareErr) {
+        if (shareErr?.name === 'AbortError') return false;
+        // Fallback sang tải file trình duyệt tiêu chuẩn bên dưới
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(`Đang tải về "${fileName}"`, 'success', 2200);
+    return true;
+  } catch (err) {
+    // Fallback cuối dùng trực tiếp fileUrl
+    if (manual.fileUrl) {
+      const a = document.createElement('a');
+      a.href = manual.fileUrl;
+      a.download = fileName;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return true;
+    }
+    showToast(`Không tải được tệp PDF: ${err.message}`, 'error');
+    return false;
+  }
+}
+
 function getSavedLastPage(manualId) {
   try {
     const map = JSON.parse(localStorage.getItem(LAST_PAGE_KEY) || '{}');
@@ -126,6 +210,9 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
             <input type="text" id="pdf-find-input" placeholder="Tìm trong file..." value="${escapeHTML(options.highlightQuery || '')}" />
             <button class="btn btn-sm btn-secondary" id="pdf-find-btn">Tìm</button>
           </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="pdf-download-btn" title="Tải file PDF gốc về máy (hoặc Lưu vào Tệp / Chia sẻ trên iPhone/iPad)">
+            ${icon('download', 14)} <span>Tải PDF</span>
+          </button>
           <a class="btn btn-sm btn-secondary ${manual.fileUrl ? '' : 'hidden'}" id="pdf-native-open-btn" href="${escapeHTML(manual.fileUrl || '#')}" target="_blank" rel="noopener" title="Mở bằng trình đọc gốc (Safari/Chrome) để in, chia sẻ hoặc phóng to 2 ngón">
             ${icon('external', 14)} <span>Mở tab gốc</span>
           </a>
@@ -220,6 +307,18 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
   const dlBarWrap = overlay.querySelector('#pdf-dl-bar-wrap');
   const dlBar = overlay.querySelector('#pdf-dl-bar');
   const nativeOpenBtn = overlay.querySelector('#pdf-native-open-btn');
+  const downloadBtn = overlay.querySelector('#pdf-download-btn');
+  let loadedPdfBlob = null;
+
+  downloadBtn?.addEventListener('click', async () => {
+    if (downloadBtn.disabled) return;
+    downloadBtn.disabled = true;
+    try {
+      await downloadManualPdf(manual, loadedPdfBlob);
+    } finally {
+      downloadBtn.disabled = false;
+    }
+  });
   const pageInput = overlay.querySelector('#pdf-page-input');
   const pageTotalEl = overlay.querySelector('#pdf-page-total');
   const zoomLabel = overlay.querySelector('#pdf-zoom-label');
@@ -723,6 +822,7 @@ export async function openPdfViewer(manual, initialPage = 1, options = {}) {
     }
 
     if (closed) return;
+    loadedPdfBlob = pdfSourceBlob;
     currentPdfDoc = await loadPdfDocumentFromBlob(pdfSourceBlob);
     pageTotalEl.textContent = `/ ${currentPdfDoc.numPages}`;
     pageInput.max = currentPdfDoc.numPages;

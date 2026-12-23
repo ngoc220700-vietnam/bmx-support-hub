@@ -11,7 +11,7 @@ import {
 } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
-import { openPdfViewer } from '../components/pdf-viewer.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
 import { openTroubleshootingForm } from './troubleshooting.js';
 import {
   STORES,
@@ -393,29 +393,17 @@ export function renderManuals(container, app, options = {}) {
       });
     });
 
-    // Download PDF (hỗ trợ cả file trong IndexedDB lẫn file tích hợp từ thư viện BMX)
+    // Download PDF (hỗ trợ cả Desktop, iPhone/iPad PWA, IndexedDB Offline & thư viện BMX)
     container.querySelectorAll('.btn-dl-manual').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const manual = app.state.manuals.find((m) => m.id === btn.dataset.id);
-        if (!manual) return;
-        const blobRec = await getById(STORES.PDF_BLOBS, btn.dataset.id);
-        if (blobRec?.blob) {
-          const url = URL.createObjectURL(blobRec.blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = manual.fileName || `${manual.title}.pdf`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          return;
+        if (!manual || btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await downloadManualPdf(manual);
+        } finally {
+          btn.disabled = false;
         }
-        if (manual.fileUrl) {
-          const a = document.createElement('a');
-          a.href = manual.fileUrl;
-          a.download = manual.fileName || `${manual.title}.pdf`;
-          a.click();
-          return;
-        }
-        showToast('Không tìm thấy dữ liệu tệp PDF.', 'error');
       });
     });
 

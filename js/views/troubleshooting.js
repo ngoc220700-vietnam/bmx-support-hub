@@ -11,7 +11,7 @@ import {
 } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
-import { openPdfViewer } from '../components/pdf-viewer.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
 import { openTranslateTextModal } from '../components/translate-modal.js';
 import { STORES, putItem, deleteItem, generateId } from '../services/db.js';
 import { escapeHTML, normalizeText } from '../services/pdf-service.js';
@@ -268,14 +268,17 @@ export function renderTroubleshooting(container, app, options = {}) {
             ${prodManuals.length ? `
               <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; border-top:1px solid var(--border-subtle); padding-top:16px;">
                 ${prodManuals.map((m) => `
-                  <button type="button" class="card card-interactive empty-manual-card" data-manual-id="${m.id}" style="padding:12px; text-align:left; display:flex; flex-direction:column; gap:5px;">
+                  <div class="card card-interactive empty-manual-card" data-manual-id="${m.id}" style="padding:12px; text-align:left; display:flex; flex-direction:column; gap:5px; cursor:pointer;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                       <span class="badge ${m.category === 'service_manual' ? 'badge-critical' : m.category === 'reagent_ifu' ? 'badge-warning' : 'badge-info'}">${escapeHTML(m.category === 'service_manual' ? 'Service Manual' : m.category === 'user_manual' ? 'User Manual' : m.category === 'reagent_ifu' ? 'IFU Hóa chất' : 'Quick Guide')}</span>
-                      <span class="mono" style="font-size:11px; color:var(--text-muted);">${escapeHTML(m.version || '')}</span>
+                      <div style="display:flex; align-items:center; gap:4px;">
+                        <span class="mono" style="font-size:11px; color:var(--text-muted);">${escapeHTML(m.version || '')}</span>
+                        <button type="button" class="btn-icon btn-empty-dl-pdf" data-manual-id="${m.id}" title="Tải PDF về máy" style="width:26px; height:26px;">${icon('download', 13)}</button>
+                      </div>
                     </div>
                     <strong style="font-size:13px; line-height:1.35;">${escapeHTML(m.title)}</strong>
                     <span style="font-size:11.5px; color:var(--text-secondary);">${escapeHTML(m.notes || '')}</span>
-                  </button>
+                  </div>
                 `).join('')}
               </div>
             ` : ''}
@@ -390,9 +393,24 @@ export function renderTroubleshooting(container, app, options = {}) {
     });
 
     container.querySelectorAll('.empty-manual-card').forEach((card) => {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.btn-empty-dl-pdf')) return;
         const manual = app.state.manuals.find((m) => m.id === card.dataset.manualId);
         if (manual) openPdfViewer(manual, 1);
+      });
+    });
+
+    container.querySelectorAll('.btn-empty-dl-pdf').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const manual = app.state.manuals.find((m) => m.id === btn.dataset.manualId);
+        if (!manual || btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await downloadManualPdf(manual);
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -426,6 +444,36 @@ export function renderTroubleshooting(container, app, options = {}) {
             onCreateCaseFromPage: (m, pg) => openTroubleshootingForm(app, null, { defaultProductId: m.productId, manualId: m.id, manualPage: pg, manualRef: `${m.title} - Trang ${pg}` }, draw)
           });
         });
+
+        // Tự động gắn nút tải nhanh PDF ngay cạnh mỗi nút mở tài liệu tham chiếu
+        const manualId = btn.dataset.manualId;
+        if (manualId && !btn.dataset.dlAttached) {
+          btn.dataset.dlAttached = '1';
+          const wrap = document.createElement('span');
+          wrap.style.cssText = 'display:inline-flex; align-items:center; gap:3px; max-width:100%;';
+          btn.parentNode.insertBefore(wrap, btn);
+          wrap.appendChild(btn);
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-sm btn-secondary btn-dl-manual-inline';
+          dlBtn.dataset.manualId = manualId;
+          dlBtn.title = 'Tải file PDF này về máy';
+          dlBtn.style.cssText = 'padding:5px 7px;';
+          dlBtn.innerHTML = icon('download', 13);
+          dlBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const manual = app.state.manuals.find((m) => m.id === manualId);
+            if (!manual || dlBtn.disabled) return;
+            dlBtn.disabled = true;
+            try {
+              await downloadManualPdf(manual);
+            } finally {
+              dlBtn.disabled = false;
+            }
+          });
+          wrap.appendChild(dlBtn);
+        }
       });
 
       detailPanel.querySelectorAll('.btn-edit-ts').forEach((btn) => {

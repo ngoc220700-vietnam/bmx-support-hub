@@ -13,7 +13,7 @@ import {
 import { NOTICE_TYPES } from '../data/seed-fsca.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
-import { openPdfViewer } from '../components/pdf-viewer.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
 import { openTranslateTextModal } from '../components/translate-modal.js';
 import { scheduleAutoSync } from '../services/github-sync-service.js';
 import {
@@ -385,6 +385,23 @@ export function renderFscaCsn(container, app, options = {}) {
       });
     });
 
+    // Download attached PDF directly
+    container.querySelectorAll('.btn-dl-sn-pdf').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const m = app.state.manuals.find((x) => x.id === btn.dataset.manualId);
+        if (!m) {
+          showToast('Không tìm thấy tệp PDF đính kèm trong thư viện.', 'error');
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await downloadManualPdf(m);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
     // Translate notice card text to Vietnamese
     container.querySelectorAll('.btn-translate-sn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -640,6 +657,7 @@ function renderNoticeCard(n, manuals, isTrackingOpen, installedBase = []) {
                     ${escapeHTML(att.name)} ${att.pageCount ? `(${att.pageCount}tr)` : ''}
                   </button>
                   <button class="badge badge-info btn-translate-sn-pdf" data-manual-id="${att.manualId}" title="Đọc song ngữ & Dịch PDF sang Tiếng Việt" style="border:none; cursor:pointer; font-size:11px; padding:2px 6px;">Dịch VI</button>
+                  <button class="badge badge-success btn-dl-sn-pdf" data-manual-id="${att.manualId}" title="Tải file PDF về máy" style="border:none; cursor:pointer; font-size:11px; padding:2px 6px; display:inline-flex; align-items:center; gap:3px;">${icon('download', 11)} Tải</button>
                   <button class="btn-rm-sn-pdf" data-id="${n.id}" data-manual-id="${att.manualId}" title="Gỡ đính kèm" style="border:none; background:transparent; color:var(--text-muted); cursor:pointer; font-size:13px; line-height:1;">×</button>
                 </span>
               `).join('')

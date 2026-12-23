@@ -3,7 +3,7 @@
 import { PRODUCTS } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { showToast } from '../components/toast.js';
-import { openPdfViewer } from '../components/pdf-viewer.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
 import { askAIAssistant } from '../services/ai-service.js';
 import { escapeHTML } from '../services/pdf-service.js';
 import { STORES, putItem, clearStore, generateId } from '../services/db.js';
@@ -191,6 +191,20 @@ export function renderAIAssistant(container, app, options = {}) {
         }
       });
     });
+
+    container.querySelectorAll('.btn-ai-dl-pdf').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const m = app.state.manuals.find((x) => x.id === btn.dataset.manualId);
+        if (!m || btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await downloadManualPdf(m);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
   };
 
   draw();
@@ -204,12 +218,18 @@ function renderChatBubble(msg) {
       <div>${isUser ? escapeHTML(msg.content) : formatBasicMarkdown(msg.content)}</div>
       ${!isUser && citations.length > 0 ? `
         <div class="chat-citations">
-          ${citations.slice(0, 6).map((c) => `
-            <button class="citation-chip" data-ctype="${c.type}" data-manual-id="${c.manualId || ''}" data-page="${c.page || 1}" data-product-id="${c.productId || ''}">
-              ${icon(c.type === 'manual_page' || c.type === 'manual_doc' ? 'book' : c.type === 'troubleshooting' ? 'wrench' : c.type === 'safety_notice' ? 'alert' : 'microscope', 13)}
-              <span>${escapeHTML(c.title)}</span>
-            </button>
-          `).join('')}
+          ${citations.slice(0, 6).map((c) => {
+            const isPdf = c.type === 'manual_page' || c.type === 'manual_doc';
+            return `
+              <span style="display:inline-flex; align-items:center; gap:3px;">
+                <button class="citation-chip" data-ctype="${c.type}" data-manual-id="${c.manualId || ''}" data-page="${c.page || 1}" data-product-id="${c.productId || ''}">
+                  ${icon(isPdf ? 'book' : c.type === 'troubleshooting' ? 'wrench' : c.type === 'safety_notice' ? 'alert' : 'microscope', 13)}
+                  <span>${escapeHTML(c.title)}</span>
+                </button>
+                ${isPdf && c.manualId ? `<button type="button" class="citation-chip btn-ai-dl-pdf" data-manual-id="${c.manualId}" title="Tải PDF này về máy" style="padding:4px 7px;">${icon('download', 12)}</button>` : ''}
+              </span>
+            `;
+          }).join('')}
         </div>
       ` : ''}
     </div>

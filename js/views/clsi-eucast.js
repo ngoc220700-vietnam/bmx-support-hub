@@ -7,7 +7,7 @@
 import { OFFICIAL_CLSI_EUCAST_LINKS } from '../data/seed-clsi-eucast.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
-import { openPdfViewer } from '../components/pdf-viewer.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
 import { openManualUploadModal } from './manuals.js';
 import { STORES, putItem, putMany, deleteItem, generateId } from '../services/db.js';
 import {
@@ -504,6 +504,7 @@ function renderClsiPdfsTab(body, clsiPdfs, app, draw) {
               <div style="display:flex; gap:6px; margin-top:auto;">
                 <button class="btn btn-primary btn-sm clsi-open-pdf" data-id="${m.id}" style="flex:1;">${icon('book', 14)} Đọc &amp; Tìm</button>
                 <button class="btn btn-secondary btn-sm clsi-translate-pdf" data-id="${m.id}" title="Dịch tài liệu sang Tiếng Việt">${icon('languages', 14)} Dịch VI</button>
+                <button class="btn-icon clsi-dl-pdf" data-id="${m.id}" title="Tải PDF về máy">${icon('download', 15)}</button>
               </div>
             </div>
           `).join('')}
@@ -526,6 +527,19 @@ function renderClsiPdfsTab(body, clsiPdfs, app, draw) {
     btn.addEventListener('click', () => {
       const m = app.state.manuals.find((x) => x.id === btn.dataset.id);
       if (m) openPdfViewer(m, 1, { autoTranslate: true });
+    });
+  });
+
+  body.querySelectorAll('.clsi-dl-pdf').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const m = app.state.manuals.find((x) => x.id === btn.dataset.id);
+      if (!m || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        await downloadManualPdf(m);
+      } finally {
+        btn.disabled = false;
+      }
     });
   });
 }
