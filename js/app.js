@@ -313,7 +313,7 @@ const app = {
         <div class="main-area">
           <header class="topbar">
             <div class="topbar-left">
-              <button class="btn-icon mobile-menu-btn" id="mobile-menu-btn" aria-label="Mở menu">${icon('menu', 20)}</button>
+              <button class="btn-icon sidebar-toggle-btn" id="mobile-menu-btn" title="Ẩn / Hiện thanh menu bên trái (Ctrl+B)" aria-label="Ẩn hoặc hiện thanh menu">${icon('panelLeft', 19)}</button>
               <button class="global-search-trigger" id="global-search-btn">
                 ${icon('search', 16)}
                 <span>Tìm nhanh mã lỗi, trang PDF Manual, CLSI/EUCAST...</span>
@@ -350,17 +350,43 @@ const app = {
     `;
 
     // Bind navigation
+    const shell = root.querySelector('.app-shell');
     const sidebar = document.getElementById('app-sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
+    const toggleBtn = document.getElementById('mobile-menu-btn');
+    const isMobileViewport = () => window.matchMedia('(max-width: 820px)').matches;
     const closeDrawer = () => {
       sidebar.classList.remove('open');
       backdrop.classList.remove('open');
     };
+    const applyDesktopCollapsed = (collapsed) => {
+      if (!shell) return;
+      shell.classList.toggle('sidebar-collapsed', collapsed);
+      if (toggleBtn) {
+        toggleBtn.title = collapsed
+          ? 'Hiện thanh menu bên trái (Ctrl+B)'
+          : 'Ẩn thanh menu bên trái (Ctrl+B)';
+        toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
+      try {
+        localStorage.setItem('bmx_sidebar_collapsed_v1', collapsed ? '1' : '0');
+      } catch {
+        // ignore
+      }
+    };
+    if (localStorage.getItem('bmx_sidebar_collapsed_v1') === '1') {
+      applyDesktopCollapsed(true);
+    }
+    this._toggleSidebar = () => {
+      if (isMobileViewport()) {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      } else {
+        applyDesktopCollapsed(!shell.classList.contains('sidebar-collapsed'));
+      }
+    };
 
-    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
-      sidebar.classList.toggle('open');
-      backdrop.classList.toggle('open');
-    });
+    toggleBtn.addEventListener('click', () => this._toggleSidebar());
     backdrop.addEventListener('click', closeDrawer);
 
     root.querySelectorAll('[data-view]').forEach((btn) => {
@@ -560,6 +586,13 @@ const app = {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.openCommandPalette();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea' && !document.activeElement?.isContentEditable) {
+          e.preventDefault();
+          this._toggleSidebar?.();
+        }
       }
     });
     window.addEventListener('online', () => {

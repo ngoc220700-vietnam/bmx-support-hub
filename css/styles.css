@@ -266,6 +266,18 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition: margin-left 0.22s ease;
+}
+
+@media (min-width: 821px) {
+  .app-shell.sidebar-collapsed .sidebar {
+    transform: translateX(-105%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .app-shell.sidebar-collapsed .main-area {
+    margin-left: 0;
+  }
 }
 
 .topbar {
@@ -594,8 +606,9 @@ button, input, select, textarea {
   border-color: var(--border-strong);
 }
 
-.btn-icon.mobile-menu-btn {
-  display: none;
+.btn-icon.sidebar-toggle-btn {
+  display: inline-grid;
+  flex-shrink: 0;
 }
 
 .input, .select, .textarea {
@@ -1627,7 +1640,7 @@ button, input, select, textarea {
     min-width: 0;
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
-  .btn-icon.mobile-menu-btn {
+  .btn-icon.sidebar-toggle-btn {
     display: inline-grid;
     flex-shrink: 0;
     width: 40px;
