@@ -839,6 +839,412 @@ export const BUNDLED_SAFETY_NOTICES = [
     customerTracking: [],
     resourceUrl: 'https://gcs.biomerieux.fr/',
     updatedAt: '2026-12-06T04:55:00Z'
+  },
+  // ==================== BỔ SUNG ĐỢT RÀ SOÁT GCS PORTAL 24/12/2026 (13 THÔNG BÁO ƯU TIÊN — 16 PDF GỐC) ====================
+  {
+    id: 'sn-crm-2025-910-1',
+    type: 'CSN',
+    refNumber: 'CSN 2025-910-1',
+    secondaryRef: 'CRM: FA-061292 | Rev 1 (Thay thế 2025-910-0)',
+    productId: 'vitek2',
+    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
+    title: 'VITEK® 2 — Mở rộng giới hạn đọc Ceftriaxone (cro02n) đối với họ Morganellaceae (Proteus, Providencia, Morganella spp.)',
+    issueDate: '2026-12-14',
+    dueDate: '2027-03-14',
+    milestones: 'Áp dụng thẻ SX từ: 18-12-2026 | Hạn gửi Thư KH: 14-02-2027 | Hạn đóng: 14-03-2027',
+    status: 'active',
+    severity: 'critical',
+    summary: 'Nghiên cứu thẩm định nội bộ cho thấy Ceftriaxone (cro02n) trên 69 mã thẻ VITEK 2 AST Gram âm không đạt chuẩn ISO 20776-2:2021 với nhóm Morganellaceae. Áp dụng toàn cầu (trừ bộ CLSI Mỹ) cho các bộ tiêu chuẩn Global CLSI, Global European, EUCAST và Veterinary trên thẻ sản xuất từ ngày 18/12/2026.',
+    clinicalImpact: 'Nguy cơ sai lệch diễn giải độ nhạy Ceftriaxone (cro02n) đối với Proteus spp., Providencia spp. và Morganella spp. Cần kiểm tra bằng phương pháp thay thế trước khi trả kết quả.',
+    requiredActions: [
+      'Gửi Thư thông báo khách hàng (Customer Letter CSN 2025-910-1) tới các phòng xét nghiệm dùng thẻ AST GN có Ceftriaxone (cro02n) trước ngày 14/02/2027.',
+      'Hướng dẫn phòng XN chạy phương pháp thay thế (đĩa giấy/ETEST) trước khi trả kết quả Ceftriaxone (cro02n) cho Morganellaceae (Proteus, Providencia, Morganella spp.).',
+      'Với người dùng ngoài bộ CLSI Mỹ: có thể tắt giới hạn cũ chỉ riêng P. penneri (2025-910-0) và thay bằng giới hạn mới cho toàn họ Morganellaceae.'
+    ],
+    bioartRule: 'Global CLSI / EUCAST / Global European:\nThực hiện phương pháp thay thế trước khi trả kết quả Ceftriaxone (cro02n) đối với Morganellaceae (Proteus spp., Providencia spp., Morganella spp.).',
+    affectedItems: [
+      { ref: '69 mã thẻ AST GN', name: 'AST-N325 → AST-N506 (gồm AST-N416, N422, N436, N442, N454, N457, XN35...)', detail: 'Ceftriaxone (cro02n) — Áp dụng thẻ SX từ 18/12/2026' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2025-910-1', name: 'CRM 2025-910-1 - VITEK 2 Ceftriaxone cro02n Limitation Update.pdf', pageCount: 6 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1511',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1511-0',
+    secondaryRef: 'CRM: FA-061465 | bioART Rule 5057 (US / CLSI)',
+    productId: 'vitek2',
+    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
+    title: 'VITEK® 2 — Hướng dẫn quy tắc bioART bổ sung cho Rule 5057 kháng sinh Tigecycline (tgc02n)',
+    issueDate: '2026-12-16',
+    dueDate: '2027-07-16',
+    milestones: 'Phạm vi: US Only (bộ CLSI) | Hạn gửi Thư KH: 16-02-2027 | Hạn đóng: 16-07-2027 | Sửa triệt để ở SW v11.5',
+    status: 'active',
+    severity: 'warning',
+    summary: 'Phát hiện lỗi ở quy tắc bioART 5057 (FDA Indications for Use) khiến hệ thống có thể vẫn trả kết quả Tigecycline (tgc02n) cho chủng Enterococcus faecalis kháng Vancomycin (VRE), dù chỉ định FDA chỉ giới hạn cho E. faecalis nhạy cảm Vancomycin. Ảnh hưởng các phòng XN sử dụng bộ tiêu chuẩn CLSI (V8.01 → V11.0).',
+    clinicalImpact: 'Báo cáo kết quả Tigecycline ngoài chỉ định cho chủng Enterococcus faecalis kháng Vancomycin nếu không có quy tắc bioART bổ sung. Lưu ý: phạm vi triển khai bắt buộc là US Only, tham khảo cho các lab Việt Nam dùng bộ CLSI.',
+    requiredActions: [
+      'Với phòng XN sử dụng bộ CLSI và thẻ có Tigecycline (tgc02n): cài đặt thêm quy tắc bioART bổ trợ đi kèm Rule 5057 để chỉ trả kết quả Tigecycline cho E. faecalis nhạy Vancomycin.',
+      'Duy trì quy tắc bổ trợ cho tới khi nâng cấp lên phần mềm VITEK 2 phiên bản v11.5.'
+    ],
+    bioartRule: 'Tạo thêm bioART rule chạy song song với Rule 5057:\nChặn/không trả kết quả Tigecycline (tgc02n) đối với Enterococcus faecalis kháng Vancomycin (chỉ báo cho chủng Vancomycin-susceptible E. faecalis).',
+    affectedItems: [
+      { ref: '418733–424901', name: 'VITEK® 2 Software V8.01 → V9.04 → V10.00 → V11.0', detail: 'Chỉ ảnh hưởng bộ CLSI parameter set (sửa ở V11.5)' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1511', name: 'CRM 2026-1511-0 - VITEK 2 Guidance for Tigecycline bioART Rule 5057.pdf', pageCount: 5 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-csn-2026-1203',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1203-0',
+    secondaryRef: 'Liên quan FSCA FA-TWD-000064 | DN 25-022 & DN 25-023',
+    productId: 'vitek2',
+    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
+    title: 'VITEK® 2 Systems — Hướng dẫn Design Note cài nhanh quy tắc bioART cho FSCA FA-TWD-000064',
+    issueDate: '2026-01-12',
+    dueDate: '',
+    milestones: 'DN 25-022: SW ≥ 9.04 (dùng cho cả 11 máy 9.04.4 & 10.00.0) | DN 25-023: SW ≤ 9.03',
+    status: 'active',
+    severity: 'info',
+    summary: 'Cung cấp 2 tài liệu Design Note kèm file thực thi (executable) giúp FSE/FAS cài đặt nhanh bộ quy tắc bioART tùy chọn cho FSCA FA-TWD-000064 (kháng giả ipm05n, pb02n, cza02n, mev01n, ipr01n trên thẻ AST GN).',
+    clinicalImpact: 'Giúp triển khai quy tắc bioART phòng ngừa kháng giả nhanh chóng và đồng bộ hơn so với nhập tay từng quy tắc.',
+    requiredActions: [
+      'Với máy chạy VITEK 2 SW 9.04 trở lên (gồm toàn bộ máy V9.04.4 và V10.00.0): áp dụng Design Note 25-022.',
+      'Với máy chạy SW 9.02 / 9.03 trở xuống: áp dụng Design Note 25-023.',
+      'LƯU Ý KHI NÂNG CẤP SW: Nếu nâng cấp máy từ ≤ 9.03 lên 9.04+, phải xóa quy tắc cũ của 9.03 và áp dụng lại DN 25-022 sau khi nâng cấp xong.'
+    ],
+    bioartRule: '• SW ≥ 9.04 (V9.04.4 / V10.00.0): Dùng Design Note 25-022.\n• SW ≤ 9.03: Dùng Design Note 25-023.\n• Sau khi nâng cấp từ 9.03 lên 9.04+: Xóa rule 9.03 cũ và cài lại DN 25-022.',
+    affectedItems: [
+      { ref: 'FA-TWD-000064', name: 'VITEK® 2 AST GN Cards (ipm05n, pb02n, cza02n, mev01n, ipr01n)', detail: 'Xem danh sách thẻ chi tiết tại FSCA FA-TWD-000064' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1203', name: 'CSN 2026-1203-0 - VITEK 2 bioART Rules for FSCA FA-TWD-000064.pdf', pageCount: 4 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1540',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1540-0',
+    secondaryRef: 'CRM: FA-061823 & CSN 2026-1298-3 (FA-058926) | VITEK 2 v10/v11',
+    productId: 'vitek2',
+    modelIds: ['v2-compact', 'v2-compact-pro', 'v2-shared'],
+    title: 'VITEK® 2 Systems (v10 & v11) — Bản vá Bảo mật Q3/2026 & Thông báo Bản vá Chuyên biệt 2026 (thay Q4)',
+    issueDate: '2026-12-18',
+    dueDate: '2027-03-18',
+    milestones: 'Patch Q3 v10 (1298-3): Hạn 28-02-2027 (~1h) | Thông báo Patch chuyên biệt (1540-0): Gửi KH trước 18-02-2027, phát hành T01/2027',
+    status: 'active',
+    severity: 'warning',
+    summary: 'Gồm 2 thông báo bảo mật nối tiếp cho VITEK 2 v10 (REF 423737) & v11 (REF 424901): (1) CSN 2026-1298-3 phát hành bản vá bảo mật Q3/2026 cho v10.0.1 (~1 giờ cài đặt); (2) CSN 2026-1540-0 thông báo bản vá bảo mật chuyên biệt bắt buộc dự kiến ra mắt tháng 01/2027 (thay thế bản Q4/2026).',
+    clinicalImpact: 'Bản vá khắc phục các lỗ hổng an ninh mạng đã được nhận diện trên hệ điều hành/nền tảng VITEK 2 v10/v11 mà không ảnh hưởng quy trình xét nghiệm thường quy.',
+    requiredActions: [
+      'Gửi Thư thông báo khách hàng CSN 2026-1540-0 cho các cơ sở chạy VITEK 2 v10 / v11 trước ngày 18/02/2027.',
+      'Lên lịch triển khai bản vá Q3/2026 (CSN 2026-1298-3, DN 26-023) cho các máy v10.0.1 trước hạn 28/02/2027 (~1 giờ onsite hoặc từ xa qua VILINK).',
+      'CẢNH BÁO TRƯỚC KHI CÀI PATCH: Nếu bệnh viện có cấu hình "Core Service for Network Credentialed User", chạy patch sẽ reset về mặc định — bắt buộc có IT bệnh viện phối hợp cấu hình lại.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '423737', name: 'VITEK® 2 V10 Software (6 máy V10.00.0 đang phụ trách)', detail: 'CSN 2026-1298-3 (Q3 Patch) & CSN 2026-1540-0 (Specialized Patch)' },
+      { ref: '424901', name: 'VITEK® 2 Systems V11.0 Software', detail: 'CSN 2026-1540-0 (Specialized Cybersecurity Patch 2026)' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1540', name: 'CRM 2026-1540-0 - VITEK 2 v10 & v11 Specialized Cybersecurity Patch 2026.pdf', pageCount: 5 },
+      { manualId: 'lib-gcs-csn-2026-1298-3', name: 'CRM 2026-1298-3 (Rev 3) - VITEK 2 v10 Cybersecurity Patch Q3 2026.pdf', pageCount: 7 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-csn-2026-1502',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1502-0',
+    secondaryRef: 'Error Code: B265-BOTTLE PLASTIC DEFECT-BULGING',
+    productId: 'bactalert3d',
+    modelIds: ['bta-3d', 'bta-3d-60', 'bta-3d-shared'],
+    title: 'BACT/ALERT® Culture Bottles — Hướng dẫn xử lý chai cấy máu bị phồng đáy (Bulged Bottle)',
+    issueDate: '2026-11-20',
+    dueDate: '',
+    milestones: 'Thông tin hướng dẫn hỗ trợ khách hàng (Worldwide) — Áp dụng BACT/ALERT 3D & VIRTUO',
+    status: 'active',
+    severity: 'info',
+    summary: 'Nhà máy Durham ghi nhận hiện tượng đáy chai nhựa BACT/ALERT bị phồng tròn nhẹ đến nặng ở vùng cảm biến sau bước hấp tiệt trùng (gặp nhiều nhất ở iFA PLUS 2.36% và FA PLUS 1.05%, các loại khác <0.25%), khiến chai hơi chòng chành khi đặt thẳng đứng.',
+    clinicalImpact: 'Đánh giá kỹ thuật xác nhận hiện tượng phồng đáy (nhẹ, vừa hay nặng) chỉ mang tính ngoại quan: thành phần khí, áp suất chân không (~10 mL) và khả năng lắp/đọc cảm biến trên cả BACT/ALERT 3D lẫn VIRTUO đều bình thường, KHÔNG ảnh hưởng kết quả cấy máu.',
+    requiredActions: [
+      'Khi khách hàng phản ánh chai phồng đáy: xin ảnh chụp đáy cảm biến đối chiếu hình mẫu trong CSN 2026-1502-0 và giải thích rõ không ảnh hưởng chất lượng/chức năng chai.',
+      'Nhắc khách hàng kiểm tra ngoại quan chai trước khi cấy và tuân thủ nhuộm Gram + cấy chuyển khi chai báo dương tính theo IFU.',
+      'Ghi nhận mã lỗi khiếu nại: B265-BOTTLE PLASTIC DEFECT-BULGING (chỉ leo thang lên Level 2/3 nếu chai phồng nặng kèm hiện tượng hút máu bất thường).'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: 'FA PLUS / iFA PLUS', name: 'BACT/ALERT® Culture Bottles (tỷ lệ gặp ~1.05% – 2.36%)', detail: 'Lỗi ngoại quan sau hấp tiệt trùng — Mã B265' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1502', name: 'CSN 2026-1502-0 - BACTALERT Culture Bottles Bulged Bottle.pdf', pageCount: 4 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1417-1',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1417-1',
+    secondaryRef: 'CRM: FA-059520 & CSN 2026-1427-0 (B109) | Chai BACT/ALERT',
+    productId: 'bactalert3d',
+    modelIds: ['bta-3d', 'bta-3d-60', 'bta-3d-shared'],
+    title: 'BACT/ALERT® Bottles — Đổi định dạng nhãn 1 mặt (từ 18/01/2027) & Vết nứt dọc thẩm mỹ vỏ chai nhựa (B109)',
+    issueDate: '2026-10-26',
+    dueDate: '2027-01-18',
+    milestones: 'Áp dụng nhãn 1 mặt mới: 18-01-2027 | Vết nứt thẩm mỹ vỏ chai: CSN 2026-1427-0 (B109)',
+    status: 'active',
+    severity: 'info',
+    summary: 'Tổng hợp 2 cập nhật ngoại quan & bao bì cho chai cấy máu BACT/ALERT: (1) CSN 2026-1417-1 chuyển sang nhãn 1 mặt nhỏ gọn hơn (bỏ phần gập góc, giữ nguyên mã sản phẩm REF#, áp dụng từ 18/01/2027); (2) CSN 2026-1427-0 giải thích vết nứt dọc ở lớp nhựa ngoài (tỷ lệ ~1%, không xuất hiện ở đáy cảm biến) hoàn toàn là ngoại quan.',
+    clinicalImpact: 'Không làm thay đổi mã REF# sản phẩm, công năng hay hiệu suất cấy máu (báo cáo kỹ thuật I-TA-0987 xác nhận vết nứt ngoài không ảnh hưởng hoạt động chai).',
+    requiredActions: [
+      'Giải thích cho khách hàng biết mẫu nhãn hộp/thùng mới từ 18/01/2027 theo chương trình ECO là hàng chính hãng (mã sản phẩm REF# không đổi).',
+      'Khi khách hàng phản ánh đường nứt dọc nhỏ ở lớp ngoài thân chai BACT/ALERT SN / BPN: ghi nhận số Lot với mã lỗi BOTTLE PLASTIC DEFECT – B109 và trấn an khách hàng về độ an toàn ngoại quan.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '259790 / 423279 / 279045', name: 'BACT/ALERT® SN (Lot 0005065452) & BPN (Lot 0005065453/54)', detail: 'CSN 2026-1427-0 — Vết nứt thẩm mỹ vỏ nhựa (B109)' },
+      { ref: '412990–423279 / 259785–279045', name: 'Hộp carton & thùng chai BACT/ALERT® (iFA/iFN/BPA/BPN/iNST/iAST)', detail: 'CSN 2026-1417-1 — Nhãn 1 mặt mới từ 18/01/2027' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1417-1', name: 'CRM 2026-1417-1 - BACTALERT New Label Format for Carton and Case.pdf', pageCount: 3 },
+      { manualId: 'lib-gcs-csn-2026-1427', name: 'CSN 2026-1427-0 - BACTALERT Cosmetic Plastic Bottle Crack (B109).pdf', pageCount: 3 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1475',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1475-0',
+    secondaryRef: 'CRM: FA-058293 | Liên quan CSN 2026-1327-0 (PIV3 Clade D)',
+    productId: 'filmarray',
+    modelIds: ['fa-torch', 'fa-20', 'fa-shared'],
+    title: 'BIOFIRE® FILMARRAY® RP2.1 — Cập nhật Pouch Module mở rộng cửa sổ Tm cho Parainfluenza Virus 3 (Clade D)',
+    issueDate: '2026-10-16',
+    dueDate: '2027-01-16',
+    milestones: 'Hạn gửi Thư KH: 16-12-2026 | Hạn hoàn tất: 16-01-2027 | Key tải: ITIFA20RP2110',
+    status: 'tracking',
+    severity: 'warning',
+    summary: 'Tiếp nối CSN 2026-1327-0 về biến thể Parainfluenza Virus 3 (PIV3) Clade D mới nổi có nhiệt độ nóng chảy (Tm) cao bất thường dễ gây âm tính giả trên Panel RP2.1 (REF 423742). FDA đã phê duyệt bản cập nhật phần mềm Pouch Module mới mở rộng dải Tm cho PIV3.',
+    clinicalImpact: 'Ngăn ngừa nguy cơ âm tính giả đối với chủng PIV3 Clade D trên BIOFIRE RP2.1 Panel (không ảnh hưởng các thông số hiệu năng chung của panel). Các bản cập nhật cho RP2.1plus (423740) và SPOTFIRE sẽ ra tiếp ở các revision sau.',
+    requiredActions: [
+      'Gửi Thư thông báo khách hàng CSN 2026-1475-0 kèm hướng dẫn kỹ thuật BFR0000-8907 cho các bệnh viện sử dụng BIOFIRE RP2.1 Panel.',
+      'Tải Pouch Module cập nhật tại www.biofiredx.com/e-labeling bằng mã khóa (Key Code): ITIFA20RP2110 và cài đặt vào hệ thống BIOFIRE Torch / 2.0.',
+      'Theo dõi các revision tiếp theo của CSN 2026-1475 cho Panel RP2.1plus (REF 423740).'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '423742', name: 'BIOFIRE® Respiratory 2.1 (RP2.1) Panel, 30 tests', detail: 'Đã có Pouch Module mới — Key tải: ITIFA20RP2110' },
+      { ref: '423740', name: 'BIOFIRE® RP2.1plus Panel, 30 tests', detail: 'Đang chờ bản Pouch Module cập nhật ở revision kế tiếp' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1475', name: 'CRM 2026-1475-0 - BIOFIRE FILMARRAY Pouch Module Update PIV3 Inclusivity.pdf', pageCount: 5 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://www.biofiredx.com/e-labeling',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1437',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1437-0',
+    secondaryRef: 'CRM: FA-057385 & CSN 2026-1481-A (The Opener REF 425686)',
+    productId: 'filmarray',
+    modelIds: ['fa-torch', 'fa-20', 'fa-shared'],
+    title: 'BIOFIRE® FILMARRAY® Panels — Đổi lớp phủ hộp thiếc (Nắp vàng → Bạc, không BPA/PTFE) & Dụng cụ mở hộp The Opener',
+    issueDate: '2026-10-05',
+    dueDate: '2027-01-05',
+    milestones: 'Hạn gửi Thư KH: 05-12-2026 | Hạn đóng: 05-01-2027 | The Opener: 17-12-2026',
+    status: 'active',
+    severity: 'info',
+    summary: 'Thông báo thay đổi lớp phủ sơn (lacquer) không chứa BPA và PTFE trên hộp thiếc đựng panel BIOFIRE FILMARRAY & SPOTFIRE nhằm đáp ứng chuẩn EU REACH — khiến màu nắp hộp chuyển từ VÀNG sang BẠC (thân hộp giữ nguyên). Kèm thông báo ra mắt phụ kiện kẹp bàn mở hộp thiếc "The Opener" (REF 425686).',
+    clinicalImpact: 'Thay đổi hoàn toàn chỉ để tuân thủ quy định hóa chất EU REACH; KHÔNG thay đổi mã REF#, hạn sử dụng, điều kiện bảo quản hay hiệu năng xét nghiệm — khách hàng KHÔNG cần thẩm định lại.',
+    requiredActions: [
+      'Gửi Thư thông báo CSN 2026-1437-0 tới các khoa XN chạy BIOFIRE (BV TW Huế, BV ĐK TT Gia Lai) để nhân viên không bỡ ngỡ khi nhận lô panel nắp màu bạc mới.',
+      'Giới thiệu tham khảo phụ kiện The Opener (REF 425686, Quick Guide 076230) nếu phòng XN cần hỗ trợ mở hộp thiếc hút chân không nhẹ tay hơn.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '423742 / 423740 / RFIT-ASY-*', name: 'Toàn bộ Panel BIOFIRE FILMARRAY (RP2.1, RP2.1plus, BCID2, GI, ME, PN, PNplus, JI, TF)', detail: 'Đổi màu nắp hộp từ Vàng sang Bạc — Không cần thẩm định lại' },
+      { ref: '425686', name: 'THE OPENER — Canister Opening Accessory Tool', detail: 'CSN 2026-1481-A (Vệ sinh bằng Bleach 10% lên phần kim loại)' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1437', name: 'CRM 2026-1437-0 - BIOFIRE Panels Tinplate Can Changes (Rev 1).pdf', pageCount: 5 },
+      { manualId: 'lib-gcs-csn-2026-1481', name: '2026-1481-A - BIOFIRE Canister Opening Accessory Tool The Opener.pdf', pageCount: 4 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1476',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1476-0',
+    secondaryRef: 'CRM: FA-061291 | VIDAS KUBE Software V1.4 (Win 10 / Win 11)',
+    productId: 'vidas',
+    modelIds: ['vidas-kube'],
+    title: 'VIDAS® KUBE™ — Phát hành Phần mềm V1.4 (Hỗ trợ Win 11, QC Module, Sửa lỗi Vault & Next Run)',
+    issueDate: '2026-12-15',
+    dueDate: '2028-12-15',
+    milestones: 'Gửi Thư KH trước: 15-02-2027 | Hạn nâng cấp IB: 15-11-2028 | Thời gian nâng cấp: ~2h/module (+1h30 nếu lên Win 11)',
+    status: 'active',
+    severity: 'info',
+    summary: 'Phát hành toàn cầu phần mềm VIDAS® KUBE™ V1.4 thay thế V1.3 (yêu cầu máy hiện đang ở V1.1 hoặc V1.3 và Firmware ≥ 1.3.4). Bổ sung tính năng tự động xuất lịch sử cảnh báo hàng ngày, dùng card Ethernet thứ 2 trên FlexPro, tùy biến BCI XML, phần mềm QC Module, vá bảo mật Common Platform V9 và hỗ trợ Windows 11.',
+    clinicalImpact: 'Khắc phục nhiều lỗi tồn đọng trên V1.3: lỗi Vault không khởi động khi file quá lớn, lỗi kẹt không xóa được xét nghiệm tạo qua "Next Run", lỗi giao tiếp SSH Masterboard-Gateway và hiển thị đồng nhất số lô Strip vs Packaging Lot trên MLE mới.',
+    requiredActions: [
+      'Gửi Thư thông báo phiên bản Clinical (Customer Letter for Clinical) cho khách hàng VIDAS KUBE (Phòng Khám Gia Đình Đà Nẵng — hiện đang ở V1.3.4) trước ngày 15/02/2027.',
+      'Kiểm tra điều kiện tiên quyết (SW V1.1/V1.3, FW ≥ 1.3.4, PC Gateway 2 / FlexPro / FlexPro G2) và đặt vật tư/gói VILINK "VIDAS-KUBE-CLINIC-INSTALLER-V1.4" (REF 425523 / 425511).',
+      'Lập lịch nâng cấp (~2 giờ cho cấu hình 1 module) và đào tạo ngắn (~0.2 ngày) + cập nhật phiên bản SW 1.4 lên CRM.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '423912 / 424400 / 424788 / 425218', name: 'VIDAS® KUBE™ Clinical (FlexPro / FlexG2)', detail: 'Nâng cấp lên SW V1.4 (Installer REF 425523 / Master 425511)' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1476', name: 'CRM 2026-1476-0 - VIDAS KUBE Software Version 1.4.pdf', pageCount: 11 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2024-640-1',
+    type: 'CSN',
+    refNumber: 'CSN 2024-640-1',
+    secondaryRef: 'CRM: FA-061945 | Rev 1 (Cập nhật chiến lược GOM 12/2026)',
+    productId: 'vidas',
+    modelIds: ['vidas-classic'],
+    title: 'VIDAS® & miniVIDAS® — Cập nhật Kế hoạch Ngừng bán (GOM) & Ngừng hỗ trợ (EOS 12/2031)',
+    issueDate: '2026-12-22',
+    dueDate: '2027-03-22',
+    milestones: 'Ngừng SX: 05/2023 | Ngừng lắp mới miniVIDAS: 2025 | Hạn gửi Thư KH: 22-02-2027 | Ngừng hỗ trợ (EOS): 12/2031',
+    status: 'active',
+    severity: 'warning',
+    summary: 'Cập nhật chiến lược Go Out of Market (GOM) & End of Support (EOS) toàn cầu cho toàn bộ hệ thống VIDAS® và miniVIDAS®. Hệ thống sẽ ngừng hỗ trợ vào tháng 12/2031 (trừ một số nước gia hạn pháp lý tới 12/2034); không còn sản xuất mới, không tân trang bán lại và không nâng cấp phần mềm/hệ điều hành.',
+    clinicalImpact: 'Một số linh kiện cũ không còn sản xuất (cụm đầu quét VSH hỏng buộc phải nâng cấp lên NSH); máy tính HP RP5800 không tương thích Win 10 LTSC 2021 và đã ngừng hỗ trợ từ 10/2026 cần thay thế (xem CSN 2025-978-0).',
+    requiredActions: [
+      'Gửi Thư thông báo End of Support (CSN 2024-640-1) cho các đơn vị đang dùng miniVIDAS / VIDAS (BV Quân Y 268 — miniVIDAS 5.6.1) trước ngày 22/02/2027.',
+      'Rà soát hợp đồng bảo trì theo mốc EOS 12/2031 và lập kế hoạch tư vấn chuyển đổi dần từ miniVIDAS sang VIDAS® KUBE™ từ năm 2027–2028.',
+      'Kiểm tra nếu máy tính đi kèm là HP RP5800 thì lập kế hoạch thay thế theo CSN 2025-978-0.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '99737 / 410416', name: 'MINI VIDAS® (Clinical — BV Quân Y 268)', detail: 'End of Support: 12/2031 — Lộ trình chuyển đổi sang VIDAS KUBE' },
+      { ref: '99735 / 99736 / 410417', name: 'VIDAS® Classic', detail: 'End of Support: 12/2031 — Không nhận nâng cấp SW/OS' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2024-640-1', name: 'CRM 2024-640-1 - VIDAS And MINI VIDAS Go Out Of Market And End Of Support.pdf', pageCount: 7 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-fca-000067',
+    type: 'FCA',
+    refNumber: 'FA-TWD-000067',
+    secondaryRef: 'Mandatory Action Required (MAR) | VIDAS RUB IgG II',
+    productId: 'vidas',
+    modelIds: ['vidas-classic', 'vidas-3', 'vidas-kube'],
+    title: 'VIDAS® RUB IgG II (REF 30221, Lot 1011591810) — Lỗi mã vạch đường chuẩn MLE (Kèm Phụ lục B mã vạch thay thế)',
+    issueDate: '2026-02-04',
+    dueDate: '',
+    milestones: 'Hành động khắc phục hiện trường (FCA / MAR) — Kèm bản in mã vạch MLE thay thế (Att B)',
+    status: 'active',
+    severity: 'critical',
+    summary: 'Thông báo hành động khắc phục hiện trường (FCA) đối với hộp hóa chất VIDAS® RUB IgG II mã REF 30221, số lô Lot 1011591810 gặp sự cố lỗi mã vạch MLE (Master Lot Entry) đi kèm trong hộp, khiến máy VIDAS / miniVIDAS / VIDAS KUBE không quét nạp được đường chuẩn lô.',
+    clinicalImpact: 'Gián đoạn quá trình nạp đường chuẩn MLE cho xét nghiệm Rubella IgG II trên lô 1011591810 nếu không có tờ mã vạch MLE thay thế.',
+    requiredActions: [
+      'Kiểm tra xem khách hàng VIDAS / miniVIDAS / VIDAS KUBE có đang tồn kho hoặc sử dụng VIDAS RUB IgG II REF 30221 số lô Lot 1011591810 không.',
+      'Nếu có: in file Phụ lục B (MLE barcode.pdf đính kèm) sắc nét để quét nạp đường chuẩn MLE thay thế vào máy.'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '30221', name: 'VIDAS® RUB IgG II', detail: 'Chỉ ảnh hưởng Lot 1011591810 — Dùng mã vạch MLE thay thế trong file đính kèm' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-fca-000067', name: 'FA-TWD-000067 - VIDAS RUB IgG II Lot 1011591810 - Att B MLE Barcode.pdf', pageCount: 1 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2024-628-1',
+    type: 'CSN',
+    refNumber: 'CSN 2024-628-1',
+    secondaryRef: 'CRM: FA-057556 | Rev 1 (Thay thế 2024-628-0)',
+    productId: 'maestria',
+    title: 'MYLA® Clinical — Cập nhật Ngừng hỗ trợ (EOS 01/2029), Trách nhiệm Bảo mật & Lộ trình lên MAESTRIA™',
+    issueDate: '2026-10-06',
+    dueDate: '2026-12-06',
+    milestones: 'MYLA ≤ 4.8 EOS: 01/2025 | Win 10 LTSB EOS: 10/2026 | Win Server 2016 EOS: 01/2027 | MYLA 4.9 EOS: 01/2029',
+    status: 'tracking',
+    severity: 'warning',
+    summary: 'Nhắc lại lộ trình ngừng hỗ trợ (End of Life) của hệ thống MYLA® bản Clinical (REF 423875 MYLA 4.9 — EOS tháng 01/2029, bao gồm cả CLARION 1.2) và làm rõ phạm vi vá bảo mật: chỉ các thành phần nằm trong danh sách hỗ trợ (Apache, ActiveMQ, Tomcat, 7zip...) mới được vá lỗ hổng rủi ro cao nhất; khuyến nghị chuyển đổi sang MAESTRIA™ sớm nhất.',
+    clinicalImpact: 'Hệ thống MYLA 4.9 đang chạy trên nền tảng Windows cũ (Win 10 LTSB 2016 đã EOS 10/2026, Win Server 2016 EOS 01/2027) có rủi ro bảo mật tăng dần nếu không phân đoạn mạng và chuyển đổi sang MAESTRIA.',
+    requiredActions: [
+      'Gửi Thư thông báo CSN 2024-628-1 cho cơ sở đang chạy MYLA 4.9 Clinical (Bệnh viện Trung ương Huế — MYLA 4.9.1).',
+      'Kiểm tra nguyên tắc bảo mật bắt buộc tại bệnh viện: không tắt tường lửa/antivirus, phân đoạn mạng nội bộ, tuyệt đối không mở Internet trực tiếp (chỉ cho phép kết nối outbound VILINK hợp lệ), hạn chế USB.',
+      'Lập kế hoạch tư vấn lộ trình nâng cấp từ MYLA 4.9 sang MAESTRIA™ trước mốc 01/2029 (và rà soát OS Server nếu đang dùng Win Server 2016 trước 01/2027).'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: '423875', name: 'MYLA® V4.9 Software (BV Trung ương Huế — MYLA 4.9.1)', detail: 'End of Support: 01/2029 (Win Server 2016 EOS: 01/2027)' },
+      { ref: '423434 / 423270', name: 'MYLA® V4.8 & V4.7 Software', detail: 'Đã ngừng hỗ trợ từ tháng 01/2025' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2024-628-1', name: 'CRM 2024-628-1 - MYLA End of Support Clinical (Rev 1).pdf', pageCount: 6 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
+  },
+  {
+    id: 'sn-crm-2026-1535',
+    type: 'CSN',
+    refNumber: 'CSN 2026-1535-0',
+    secondaryRef: 'CRM: FA-061940 | CVE-2026-142748 (CVSS 9.8) & CVE-2026-145705 (CVSS 7.5)',
+    productId: 'all',
+    title: 'All Ranges — Khuyến cáo Bảo mật Khẩn: Lỗ hổng NemesIIS & IIS2Bleed trên các hệ thống chạy Windows',
+    issueDate: '2026-12-22',
+    dueDate: '2027-03-22',
+    milestones: 'Mức độ: Critical (CVSS 9.8) & High (7.5) — Đang bị khai thác thực tế | Hạn gửi Thư KH: 22-02-2027 | Hạn đóng: 22-03-2027',
+    status: 'active',
+    severity: 'critical',
+    summary: 'Cảnh báo an ninh mạng toàn cầu cho tất cả hệ thống bioMérieux nền tảng Windows về 2 lỗ hổng nghiêm trọng: NemesIIS (CVE-2026-142748, CVSS 9.8 Critical — ảnh hưởng Microsoft IIS/ASP.NET) và IIS2Bleed (CVE-2026-145705, CVSS 7.5 High — ảnh hưởng Windows HTTP.sys HTTP/2-3). Cả hai lỗ hổng đều đã ghi nhận bị khai thác ngoài thực tế.',
+    clinicalImpact: 'Kẻ tấn công từ xa không cần xác thực có thể thực thi mã tùy ý (RCE) hoặc đánh cắp dữ liệu nhạy cảm nếu máy trạm/máy chủ Windows có dịch vụ IIS/HTTP.sys bị phơi nhiễm ra mạng.',
+    requiredActions: [
+      'Gửi Thư Khuyến cáo Bảo mật (Att1 BMX.2.048512) cho khách hàng sử dụng các hệ thống bioMérieux chạy Windows càng sớm càng tốt (hạn chót 22/02/2027).',
+      'Phối hợp IT bệnh viện cập nhật bản vá bảo mật Windows (Windows Security Updates) mới nhất đã được bioMérieux kiểm duyệt và đảm bảo phân đoạn mạng nội bộ (không mở trực tiếp ra Internet).'
+    ],
+    bioartRule: '',
+    affectedItems: [
+      { ref: 'All Windows Systems', name: 'VITEK 2, MYLA, MAESTRIA, VIDAS KUBE, VIRTUO, VITEK MS, BIOFIRE PC', detail: 'CVE-2026-142748 (NemesIIS — 9.8) & CVE-2026-145705 (IIS2Bleed — 7.5)' }
+    ],
+    attachments: [
+      { manualId: 'lib-gcs-csn-2026-1535', name: 'CRM 2026-1535-0 - All Ranges Product Security Advisory NemesIIS & IIS2Bleed.pdf', pageCount: 5 }
+    ],
+    customerTracking: [],
+    resourceUrl: 'https://gcs.biomerieux.fr/',
+    updatedAt: '2026-12-24T11:10:00Z'
   }
 ];
 

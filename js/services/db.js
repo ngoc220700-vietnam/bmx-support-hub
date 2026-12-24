@@ -416,6 +416,51 @@ export async function initializeDatabase() {
     }
     await setSetting('installed_base_41_v1', true);
   }
+  // 21. Nạp đợt 13 thông báo FSCA/CSN/FCA mới nhất cuối năm 2026 từ GCS Portal kèm 16 PDF gốc (tổng 39 FSCA/CSN, 161 PDF)
+  const syncedDec2026Fsca = await getSetting('gcs_fsca_csn_dec2026_batch_v1', false);
+  if (!syncedDec2026Fsca) {
+    const newNoticeIds = new Set([
+      'sn-crm-2025-910-1',
+      'sn-crm-2026-1511',
+      'sn-csn-2026-1203',
+      'sn-crm-2026-1540',
+      'sn-csn-2026-1502',
+      'sn-crm-2026-1417-1',
+      'sn-crm-2026-1475',
+      'sn-crm-2026-1437',
+      'sn-crm-2026-1476',
+      'sn-crm-2024-640-1',
+      'sn-fca-000067',
+      'sn-crm-2024-628-1',
+      'sn-crm-2026-1535'
+    ]);
+    const existingNotices = await getAll(STORES.SAFETY_NOTICES);
+    const existingNoticeIds = new Set(existingNotices.map((n) => n.id));
+    const noticesToAdd = BUNDLED_SAFETY_NOTICES.filter((n) => newNoticeIds.has(n.id) && !existingNoticeIds.has(n.id));
+    if (noticesToAdd.length > 0) await putMany(STORES.SAFETY_NOTICES, noticesToAdd);
+
+    const newPdfIds = new Set([
+      'lib-gcs-csn-2026-1511',
+      'lib-gcs-csn-2025-910-1',
+      'lib-gcs-csn-2026-1203',
+      'lib-gcs-csn-2026-1540',
+      'lib-gcs-csn-2026-1298-3',
+      'lib-gcs-csn-2026-1502',
+      'lib-gcs-csn-2026-1417-1',
+      'lib-gcs-csn-2026-1427',
+      'lib-gcs-csn-2026-1475',
+      'lib-gcs-csn-2026-1437',
+      'lib-gcs-csn-2026-1481',
+      'lib-gcs-csn-2026-1476',
+      'lib-gcs-csn-2024-640-1',
+      'lib-gcs-fca-000067',
+      'lib-gcs-csn-2024-628-1',
+      'lib-gcs-csn-2026-1535'
+    ]);
+    const manualsToAdd = BUNDLED_LIBRARY_MANUALS.filter((m) => newPdfIds.has(m.id));
+    if (manualsToAdd.length > 0) await putMany(STORES.MANUALS, manualsToAdd);
+    await setSetting('gcs_fsca_csn_dec2026_batch_v1', true);
+  }
 }
 
 export async function exportAllDataJSON() {
