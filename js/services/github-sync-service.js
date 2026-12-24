@@ -2,7 +2,7 @@
 // BẢO MẬT: Personal Access Token (PAT) CHỈ lưu cục bộ trên trình duyệt chủ sở hữu (localStorage),
 // tuyệt đối KHÔNG lưu trong mã nguồn hay commit lên repository công khai.
 
-import { STORES, putMany, deleteItem } from './db.js';
+import { STORES, getById, putItem, putMany, deleteItem } from './db.js';
 import {
   buildServiceLogsOnlyMarkdown,
   buildUnifiedGeminiMarkdown
@@ -287,6 +287,17 @@ function sanitizeLogsForGit(logs) {
       const imgs = Array.isArray(l.images)
         ? l.images.filter((src) => typeof src === 'string' && src.length <= 350000)
         : [];
+      const pdfs = Array.isArray(l.pdfAttachments)
+        ? l.pdfAttachments
+            .filter((p) => p && p.id && p.name)
+            .slice(0, 3)
+            .map((p) => ({
+              id: String(p.id),
+              name: String(p.name),
+              size: Number(p.size) || 0,
+              ...(p.syncedPath ? { syncedPath: String(p.syncedPath) } : {})
+            }))
+        : [];
       return {
         id: String(l.id),
         date: String(l.date || ''),
@@ -301,6 +312,7 @@ function sanitizeLogsForGit(logs) {
         partsUsed: String(l.partsUsed || ''),
         durationHours: Number(l.durationHours) || 0,
         images: imgs,
+        ...(pdfs.length > 0 ? { pdfAttachments: pdfs } : {}),
         createdAt: String(l.createdAt || new Date().toISOString()),
         updatedAt: String(l.updatedAt || l.createdAt || new Date().toISOString())
       };
@@ -372,9 +384,12 @@ function sanitizeContactsForGit(contacts) {
 }
 
 function bytesToBase64(bytes) {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+  const chunkSize = 0x8000;
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+  }
+  return btoa(parts.join(''));
 }
 
 function base64ToBytes(b64) {
@@ -382,6 +397,50 @@ function base64ToBytes(b64) {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+export async function encryptPdfBlobToJson(blob, token, meta = {}) {
+  const key = await deriveContactsAesKey(token);
+  if (!key) throw new Error('Trình duyệt không hỗ trợ Web Crypto API để mã hóa PDF.');
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plainBuf = await blob.arrayBuffer();
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBuf);
+  return JSON.stringify({
+    encrypted: true,
+    alg: 'AES-256-GCM',
+    id: String(meta.id || ''),
+    name: String(meta.name || 'service-log.pdf'),
+    size: blob.size,
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(new Uint8Array(cipherBuf))
+  });
+}
+
+// Tải & giải mã PDF đính kèm Service Log từ GitHub về IndexedDB nếu thiết bị hiện tại chưa có sẵn cục bộ
+export async function fetchAndDecryptServiceLogPdf(att) {
+  if (!att?.id) return null;
+  const localRec = await getById(STORES.PDF_BLOBS, att.id);
+  if (localRec?.blob) return localRec.blob;
+  if (!att.syncedPath) return null;
+
+  const cfg = getGitHubSyncConfig();
+  const remoteObj = await fetchRemoteJsonFile(cfg, att.syncedPath);
+  if (!remoteObj || !remoteObj.encrypted || !remoteObj.iv || !remoteObj.data) {
+    throw new Error('Không tìm thấy tệp PDF đã đồng bộ trên GitHub.');
+  }
+  if (!cfg.token) {
+    throw new Error('Cần ghép nối GitHub Auto-Sync trên thiết bị này để giải mã PDF biên bản.');
+  }
+  const key = await deriveContactsAesKey(cfg.token);
+  if (!key) throw new Error('Trình duyệt không hỗ trợ Web Crypto API.');
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(remoteObj.iv) },
+    key,
+    base64ToBytes(remoteObj.data)
+  );
+  const blob = new Blob([plainBuf], { type: 'application/pdf' });
+  await putItem(STORES.PDF_BLOBS, { id: att.id, blob });
+  return blob;
 }
 
 async function deriveContactsAesKey(token) {
@@ -882,6 +941,32 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
     const pullRes = await pullRemoteServiceLogs(app);
 
     const logs = sanitizeLogsForGit(app.state.serviceLogs || []);
+    const pdfEncFilesToUpload = {};
+    const logsNeedingLocalUpdate = [];
+
+    // Kiểm tra các file PDF đính kèm Service Log mới chưa đồng bộ -> mã hóa AES-256-GCM để đẩy lên GitHub (<= 10 MB/file)
+    for (const log of logs) {
+      if (!Array.isArray(log.pdfAttachments) || log.pdfAttachments.length === 0) continue;
+      let logTouched = false;
+      for (const att of log.pdfAttachments) {
+        if (!att.id || att.syncedPath) continue;
+        const blobRec = await getById(STORES.PDF_BLOBS, att.id);
+        if (blobRec?.blob && blobRec.blob.size <= 10 * 1024 * 1024) {
+          const encPath = `data/service-log-pdfs/${att.id}.enc.json`;
+          pdfEncFilesToUpload[encPath] = await encryptPdfBlobToJson(blobRec.blob, cfg.token, att);
+          att.syncedPath = encPath;
+          att.size = blobRec.blob.size;
+          logTouched = true;
+        }
+      }
+      if (logTouched) {
+        const orig = (app.state.serviceLogs || []).find((x) => x.id === log.id);
+        if (orig) {
+          logsNeedingLocalUpdate.push({ ...orig, pdfAttachments: log.pdfAttachments });
+        }
+      }
+    }
+
     const mergedDeleted = Array.from(new Set([...getDeletedLogIds(), ...(pullRes?.remoteDeletedIds || [])])).slice(-200);
     const localOverrides = buildLocalOverridesPayload(app, pullRes?.remoteDeletedTsIds || []);
     const localOverridesStr = JSON.stringify(localOverrides);
@@ -898,7 +983,7 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
       installedBase: localIbStr,
       contacts: localContactsStr
     });
-    if (!options.forcePush && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
+    if (!options.forcePush && Object.keys(pdfEncFilesToUpload).length === 0 && pullRes?.remoteSnapshot && localSnapshot === pullRes.remoteSnapshot) {
       saveGitHubSyncConfig({ pendingSync: false, lastError: '' });
       app.updateCloudPill?.();
       return { ok: true, skippedNoChange: true, count: logs.length, sha: cfg.lastCommitSha || '' };
@@ -952,7 +1037,8 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
       'data/installed-base.json': ibJsonPayload,
       'data/customer-contacts.json': contactsJsonPayload,
       'js/data/seed-logs.js': buildSeedLogsJsSource(logs),
-      'knowledge/service-logs-latest.md': buildServiceLogsOnlyMarkdown(logs)
+      'knowledge/service-logs-latest.md': buildServiceLogsOnlyMarkdown(logs),
+      ...pdfEncFilesToUpload
     };
 
     const includeFull = options.includeFullKnowledge !== undefined
@@ -972,6 +1058,10 @@ export async function pushServiceLogsToGitHub(app, options = {}) {
     );
 
     const shortSha = String(sha).slice(0, 7);
+    if (logsNeedingLocalUpdate.length > 0) {
+      await putMany(STORES.SERVICE_LOGS, logsNeedingLocalUpdate);
+      await app.reloadState();
+    }
     saveGitHubSyncConfig({
       lastSyncedAt: nowIso,
       lastCommitSha: shortSha,

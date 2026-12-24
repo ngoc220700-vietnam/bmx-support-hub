@@ -5,9 +5,10 @@
 import { PRODUCTS, PRODUCT_MAP, getProductModels, getModelMeta } from '../data/products.js';
 import { icon } from '../components/icons.js';
 import { openModal, showToast } from '../components/toast.js';
-import { STORES, putItem, deleteItem, generateId } from '../services/db.js';
+import { openPdfViewer, downloadManualPdf } from '../components/pdf-viewer.js';
+import { STORES, getById, putItem, deleteItem, generateId } from '../services/db.js';
 import { exportServiceLogsToXLSX } from '../services/excel-service.js';
-import { escapeHTML, normalizeText } from '../services/pdf-service.js';
+import { escapeHTML, normalizeText, formatFileSize } from '../services/pdf-service.js';
 import {
   getGitHubSyncConfig,
   isGitHubSyncConfigured,
@@ -15,7 +16,8 @@ import {
   pullRemoteServiceLogs,
   scheduleAutoSync,
   recordDeletedLogId,
-  unrecordDeletedLogId
+  unrecordDeletedLogId,
+  fetchAndDecryptServiceLogPdf
 } from '../services/github-sync-service.js';
 import {
   buildUnifiedGeminiMarkdown,
@@ -64,6 +66,7 @@ function openPrintServiceReport(log) {
       ? 'Chờ linh kiện'
       : 'Đang xử lý';
   const imgs = Array.isArray(log.images) ? log.images : [];
+  const pdfs = Array.isArray(log.pdfAttachments) ? log.pdfAttachments : [];
 
   const reportHTML = `
     <div id="printable-service-report" style="font-family:system-ui,-apple-system,sans-serif; color:#0F172A; line-height:1.6;">
@@ -451,6 +454,12 @@ export function renderServiceLogs(container, app, options = {}) {
       btn.addEventListener('click', async () => {
         if (!confirm('Xóa nhật ký ca xử lý này?')) return;
         const delId = btn.dataset.id;
+        const targetLog = app.state.serviceLogs.find((x) => x.id === delId);
+        if (Array.isArray(targetLog?.pdfAttachments)) {
+          for (const att of targetLog.pdfAttachments) {
+            if (att?.id) await deleteItem(STORES.PDF_BLOBS, att.id);
+          }
+        }
         await deleteItem(STORES.SERVICE_LOGS, delId);
         recordDeletedLogId(delId);
         await app.reloadState();
@@ -481,6 +490,64 @@ export function renderServiceLogs(container, app, options = {}) {
         });
       });
     });
+
+    const resolveLogPdfAttachment = async (logId, attId) => {
+      const log = app.state.serviceLogs.find((x) => x.id === logId);
+      const att = (log?.pdfAttachments || []).find((p) => p.id === attId);
+      if (!log || !att) return null;
+      const localRec = await getById(STORES.PDF_BLOBS, att.id);
+      if (!localRec?.blob && att.syncedPath) {
+        showToast('Đang tải & giải mã file PDF biên bản từ Cloud...', 'info', 2500);
+        await fetchAndDecryptServiceLogPdf(att);
+      }
+      return {
+        manual: {
+          id: att.id,
+          title: `${log.customer} (${log.date}) — ${att.name}`,
+          fileName: att.name,
+          fileSize: att.size || 0
+        },
+        att
+      };
+    };
+
+    container.querySelectorAll('.btn-open-log-pdf').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const resolved = await resolveLogPdfAttachment(btn.dataset.logId, btn.dataset.attId);
+          if (!resolved) {
+            showToast('Không tìm thấy tệp PDF đính kèm.', 'error');
+            return;
+          }
+          openPdfViewer(resolved.manual, 1, { forceStartPage: true });
+        } catch (err) {
+          showToast(`Không mở được PDF đính kèm: ${err.message}`, 'error', 4500);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    container.querySelectorAll('.btn-dl-log-pdf').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const resolved = await resolveLogPdfAttachment(btn.dataset.logId, btn.dataset.attId);
+          if (!resolved) {
+            showToast('Không tìm thấy tệp PDF đính kèm.', 'error');
+            return;
+          }
+          await downloadManualPdf(resolved.manual);
+        } catch (err) {
+          showToast(`Không tải được PDF đính kèm: ${err.message}`, 'error', 4500);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
   };
 
   draw();
@@ -499,6 +566,7 @@ function renderLogCard(log) {
     in_progress: '<span class="badge badge-info">Đang xử lý</span>'
   };
   const imgs = Array.isArray(log.images) ? log.images : [];
+  const pdfs = Array.isArray(log.pdfAttachments) ? log.pdfAttachments : [];
 
   return `
     <article class="card ts-card">
@@ -530,10 +598,25 @@ function renderLogCard(log) {
         </div>
       ` : ''}
 
+      ${pdfs.length > 0 ? `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:10px;">
+          <span style="font-size:12.2px; font-weight:700; color:var(--text-secondary);">${icon('fileText', 14)} Biên bản PDF ký tay:</span>
+          ${pdfs.map((p) => `
+            <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border-strong); font-size:12px;">
+              <button type="button" class="btn-ghost btn-open-log-pdf" data-log-id="${log.id}" data-att-id="${p.id}" style="border:none; cursor:pointer; color:var(--brand-secondary); font-weight:650; padding:0;">
+                ${escapeHTML(p.name)}${p.size ? ` (${formatFileSize(p.size)})` : ''}
+              </button>
+              <button type="button" class="badge badge-success btn-dl-log-pdf" data-log-id="${log.id}" data-att-id="${p.id}" title="Tải file PDF biên bản về máy" style="border:none; cursor:pointer; font-size:11px; padding:2px 6px; display:inline-flex; align-items:center; gap:3px;">${icon('download', 11)} Tải</button>
+            </span>
+          `).join('')}
+        </div>
+      ` : ''}
+
       <div class="ts-section" style="display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; color:var(--text-muted);">
         <span>Linh kiện: <strong style="color:var(--text-primary);">${escapeHTML(log.partsUsed || 'Không sử dụng')}</strong></span>
         <span>Thời lượng: <strong style="color:var(--text-primary);">${log.durationHours || 0} giờ</strong></span>
         ${imgs.length > 0 ? `<span>Ảnh đính kèm: <strong style="color:var(--text-primary);">${imgs.length} ảnh</strong></span>` : ''}
+        ${pdfs.length > 0 ? `<span>Biên bản PDF: <strong style="color:var(--text-primary);">${pdfs.length} file</strong></span>` : ''}
       </div>
     </article>
   `;
@@ -543,6 +626,9 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
   const isEdit = Boolean(existing);
   const today = new Date().toISOString().slice(0, 10);
   const currentImages = Array.isArray(existing?.images) ? [...existing.images] : [];
+  const currentPdfs = Array.isArray(existing?.pdfAttachments) ? existing.pdfAttachments.map((p) => ({ ...p })) : [];
+  const pendingPdfBlobs = new Map();
+  const removedPdfIds = [];
   const initProd = existing?.productId || prefill.productId || PRODUCTS[0].id;
   const initModel = existing?.modelId || prefill.modelId || '';
   const initJob = existing?.jobType || prefill.jobType || JOB_TYPES[0];
@@ -623,6 +709,17 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
         <input type="number" step="0.5" min="0" class="input" name="durationHours" value="${existing?.durationHours ?? 1}" />
       </div>
       <div class="form-group full">
+        <label>Biên bản dịch vụ PDF có chữ ký KH (tối đa 3 file PDF, ≤ 10 MB/file)</label>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            ${icon('upload', 14)} Đính kèm tệp PDF
+            <input type="file" accept="application/pdf,.pdf" multiple id="log-pdf-input" class="hidden" />
+          </label>
+          <span class="form-hint" style="margin:0;">🔒 Mã hóa AES-256-GCM tự động khi đồng bộ sang iPhone / iPad / Edge</span>
+        </div>
+        <div id="log-pdf-list" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>
+      </div>
+      <div class="form-group full">
         <label>Ảnh chụp hiện trường (Màn hình lỗi / Tem S/N / Linh kiện — tối đa 3 ảnh)</label>
         <input type="file" accept="image/*" multiple id="log-img-input" class="input" />
         <div class="thumb-row" id="log-img-preview" style="margin-top:6px;"></div>
@@ -673,6 +770,70 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
         } else if (sumInp && !sumInp.value.trim()) {
           sumInp.value = `[${picked.moduleName}] `;
         }
+      });
+
+      const pdfListEl = root.querySelector('#log-pdf-list');
+      const renderPdfList = () => {
+        if (!pdfListEl) return;
+        if (currentPdfs.length === 0) {
+          pdfListEl.innerHTML = '';
+          return;
+        }
+        pdfListEl.innerHTML = currentPdfs
+          .map(
+            (p, idx) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border-strong); font-size:12.5px;">
+              <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                ${icon('fileText', 15)}
+                <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(p.name)}</strong>
+                <span style="color:var(--text-muted); flex-shrink:0;">${p.size ? `(${formatFileSize(p.size)})` : ''}</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-rm-log-pdf="${idx}" style="color:var(--danger); padding:2px 7px;">× Gỡ</button>
+            </div>
+          `
+          )
+          .join('');
+        pdfListEl.querySelectorAll('[data-rm-log-pdf]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = Number(b.dataset.rmLogPdf);
+            const [removed] = currentPdfs.splice(idx, 1);
+            if (removed?.id) {
+              pendingPdfBlobs.delete(removed.id);
+              removedPdfIds.push(removed.id);
+            }
+            renderPdfList();
+          });
+        });
+      };
+      renderPdfList();
+
+      root.querySelector('#log-pdf-input')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          if (currentPdfs.length >= 3) {
+            showToast('Chỉ đính kèm tối đa 3 tệp PDF cho mỗi Service Log.', 'info');
+            break;
+          }
+          if (!f.name.toLowerCase().endsWith('.pdf') && f.type !== 'application/pdf') {
+            showToast(`"${f.name}" không phải tệp PDF.`, 'error');
+            continue;
+          }
+          if (f.size > 10 * 1024 * 1024) {
+            showToast(`"${f.name}" lớn hơn 10 MB — hãy nén nhẹ PDF trước khi đính kèm để đồng bộ nhanh.`, 'error', 4500);
+            continue;
+          }
+          const attId = generateId('logpdf');
+          const buf = await f.arrayBuffer();
+          const blob = new Blob([buf], { type: 'application/pdf' });
+          pendingPdfBlobs.set(attId, blob);
+          currentPdfs.push({
+            id: attId,
+            name: f.name,
+            size: blob.size
+          });
+        }
+        e.target.value = '';
+        renderPdfList();
       });
 
       const previewEl = root.querySelector('#log-img-preview');
@@ -731,9 +892,16 @@ function openLogModal(app, existing, prefill = {}, onSaved = () => {}) {
           partsUsed: String(fd.get('partsUsed') || '').trim(),
           durationHours: Number(fd.get('durationHours')) || 0,
           images: currentImages,
+          pdfAttachments: currentPdfs,
           createdAt: existing?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
+        for (const [attId, blob] of pendingPdfBlobs.entries()) {
+          await putItem(STORES.PDF_BLOBS, { id: attId, blob });
+        }
+        for (const rmId of removedPdfIds) {
+          await deleteItem(STORES.PDF_BLOBS, rmId);
+        }
         await putItem(STORES.SERVICE_LOGS, rec);
         unrecordDeletedLogId(rec.id);
         await app.reloadState();
