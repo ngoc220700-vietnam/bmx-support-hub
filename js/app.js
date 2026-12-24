@@ -278,7 +278,11 @@ const app = {
               <span style="margin-left:auto; opacity:0.65; display:inline-flex;">${icon('external', 13)}</span>
             </a>
 
-            <div class="nav-section-label" style="margin-top:10px;">7 Hệ thống &amp; Model</div>
+            <button type="button" class="sidebar-section-toggle" id="sidebar-systems-toggle" aria-expanded="false">
+              <span>7 Hệ thống &amp; Model</span>
+              <span class="sidebar-toggle-caret" id="sidebar-systems-caret">▸</span>
+            </button>
+            <div class="sidebar-systems-list hidden" id="sidebar-systems-list">
             ${PRODUCTS.map((p) => `
               <button class="nav-item sidebar-product-btn" data-pid="${p.id}">
                 <span class="sidebar-product-dot" style="background:${p.accent};"></span>
@@ -295,6 +299,7 @@ const app = {
                 </div>
               ` : ''}
             `).join('')}
+            </div>
           </nav>
           <div class="sidebar-footer">
             <button class="cloud-pill" id="sidebar-cloud-pill" title="Mở cài đặt Cloud Supabase">
@@ -363,6 +368,29 @@ const app = {
         closeDrawer();
         this.navigate(btn.dataset.view);
       });
+    });
+
+    // Thu/mở danh sách 7 Hệ thống & Model bên Sidebar (mặc định thu gọn cho thoáng)
+    const sysToggle = document.getElementById('sidebar-systems-toggle');
+    const sysList = document.getElementById('sidebar-systems-list');
+    const sysCaret = document.getElementById('sidebar-systems-caret');
+    const setSystemsOpen = (open) => {
+      if (!sysList || !sysToggle) return;
+      sysList.classList.toggle('hidden', !open);
+      sysToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (sysCaret) sysCaret.textContent = open ? '▾' : '▸';
+      try {
+        localStorage.setItem('bmx_sidebar_systems_open', open ? '1' : '0');
+      } catch {
+        // ignore
+      }
+    };
+    if (localStorage.getItem('bmx_sidebar_systems_open') === '1') {
+      setSystemsOpen(true);
+    }
+    sysToggle?.addEventListener('click', () => {
+      const isOpen = !sysList.classList.contains('hidden');
+      setSystemsOpen(!isOpen);
     });
 
     root.querySelectorAll('.sidebar-product-btn').forEach((btn) => {
